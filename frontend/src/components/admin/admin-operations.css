@@ -1,0 +1,96 @@
+.admin-operation-head { align-items: center; }
+.admin-operation-subtitle { margin-top: .25rem; color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-operation-stack { display: grid; gap: 1.1rem; }
+.admin-operation-filters { display: grid; gap: .85rem; padding: 0 1.2rem 1.1rem; }
+.admin-filter-line { display: grid; align-items: end; gap: .75rem; min-width: 0; }
+.admin-filter-line--search { grid-template-columns: minmax(9rem, 2fr) auto; }
+.admin-filter-line--staff { grid-template-columns: minmax(9rem, 2fr) minmax(7rem, 1fr); }
+.admin-filter-line--donation { grid-template-columns: minmax(11rem, 2fr) repeat(3, minmax(0, 1fr)); }
+.admin-filter-line--period { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.2fr); }
+.admin-operation-filters .field input[type='date'] { min-inline-size: 0; }
+.admin-operation-filters [aria-invalid='true'] { border-color: var(--ds-danger); }
+.admin-filter-actions { display: flex; align-items: center; justify-content: end; gap: .5rem; flex-wrap: wrap; }
+.admin-filter-actions .button { white-space: nowrap; }
+.admin-filters-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; color: var(--ds-muted); font-size: .81rem; }
+.admin-filter-pill { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.85rem; padding: .2rem .55rem; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-tight); background: var(--ds-subtle); color: var(--ds-petrol-deep); font-weight: 560; }
+.admin-filter-pill svg { flex: none; }
+.admin-filter-pill:hover:not(:disabled) { border-color: var(--ds-control-line); }
+.admin-filter-pill:disabled { cursor: wait; opacity: .6; }
+.admin-operation-meta { margin: 0; padding: .72rem 1.2rem; border-top: 1px solid var(--ds-line); color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-member-results { display: flex; justify-content: space-between; gap: .5rem; }
+.admin-list-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .85rem; padding: .85rem 1.2rem; border-top: 1px solid var(--ds-line); color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-list-pagination__controls { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.admin-list-page-size { display: inline-flex; align-items: center; gap: .45rem; margin-inline-end: .4rem; }
+.admin-list-page-size select { min-height: 2.5rem; padding: .32rem .55rem; border: 1px solid var(--ds-control-line); border-radius: var(--ds-radius); background: var(--ds-surface); color: var(--ds-ink); }
+.admin-list-progress { display: flex; align-items: center; gap: .6rem; }
+.admin-list-spinner { flex: none; width: 1rem; height: 1rem; border: 2px solid var(--ds-line); border-top-color: var(--ds-petrol); border-radius: 50%; animation: admin-list-spin .8s linear infinite; }
+@keyframes admin-list-spin { to { transform: rotate(360deg); } }
+.admin-list-error { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: var(--ds-danger); }
+.admin-list-error .button { flex: none; }
+.admin-list-empty { padding-block: 1.35rem 1.5rem; }
+.admin-list-empty:has(> p:first-child) > p { max-width: 45rem; }
+.admin-operation-section .admin-table__value { min-width: 0; }
+.admin-console .admin-operation-section .admin-table th { overflow-wrap: normal; word-break: normal; }
+.admin-operation-section .admin-table [data-column='amount'] { white-space: nowrap; }
+.admin-operation-section .admin-table [data-column='status'] .status { white-space: nowrap; }
+.admin-operation-section .admin-table .admin-row-button { flex: none; white-space: nowrap; }
+.admin-operation-section .admin-table [data-column='actions'] { width: 1%; }
+.admin-operation-section .admin-table [data-column='actions'] .admin-table__value { flex-wrap: nowrap; }
+.admin-operation-section .admin-table [data-column='contributor'] { max-width: 21rem; }
+.admin-operation-section .admin-table [data-column='createdAt'] time { white-space: nowrap; }
+.admin-operation-section .admin-row-button--detail { padding-inline: .3rem; border-color: transparent; background: transparent; text-underline-offset: 3px; }
+.admin-operation-section .admin-row-button--detail:hover { text-decoration: underline; }
+.admin-operation-section .admin-row-button:disabled { cursor: not-allowed; opacity: .6; }
+.admin-table--updating { opacity: .72; }
+.admin-record-fields { margin: 0 0 1.15rem; border: 1px solid var(--ds-line); border-radius: var(--ds-radius); }
+.admin-record-fields > div { display: grid; grid-template-columns: minmax(5.5rem, .62fr) minmax(0, 1fr); gap: .65rem; padding: .72rem .85rem; }
+.admin-record-fields > div + div { border-top: 1px solid var(--ds-line); }
+.admin-record-fields dt { color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-record-fields dd { margin: 0; overflow-wrap: anywhere; }
+.admin-record-fields dd code { font-size: .86rem; }
+.admin-operation-profile > p, .admin-profile-grid .profile-card > p { color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-profile-grid { align-items: start; }
+.admin-profile-grid .profile-card button[type='submit'], .admin-operation-profile .button { justify-self: start; }
+.admin-operation-form-footer { padding-top: 1rem; border-top: 1px solid var(--ds-line); }
+.admin-operation-fieldset { min-width: 0; margin: 0; padding: 0; border: none; }
+.admin-operation-help { margin-top: .35rem; color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-operation-password .button { margin-top: .4rem; }
+.admin-operation-password [aria-invalid='true'] { border-color: var(--ds-danger); }
+.admin-operation-section .admin-status--restricted { background: #e9eff2; color: var(--ds-info); }
+.admin-role-caption { margin: .4rem 0 0; color: var(--ds-muted); font-size: var(--ds-small); }
+.admin-operation-toast { margin-bottom: .95rem; }
+
+@media (max-width: 1040px) {
+  .admin-filter-line--donation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-filter-line--period { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-filter-line--period .admin-filter-actions { grid-column: 1 / -1; }
+  .admin-operation-section .admin-table [data-column='actions'] .admin-table__value { flex-wrap: wrap; min-width: 9rem; }
+  .admin-operation-section .admin-table [data-column='createdAt'] time { white-space: normal; }
+}
+
+@media (max-width: 620px) {
+  .admin-operation-head { flex-wrap: wrap; }
+  .admin-operation-filters { padding-inline: .85rem; }
+  .admin-filter-line--search, .admin-filter-line--staff { grid-template-columns: minmax(0, 1fr); }
+  .admin-filter-line--donation > :first-child { grid-column: 1 / -1; }
+  .admin-filter-line--donation > :last-child { grid-column: 1 / -1; }
+  .admin-filter-actions { justify-content: start; }
+  .admin-filter-pill { min-height: 2.35rem; }
+  .admin-list-pagination { padding-inline: .85rem; }
+  .admin-list-pagination .button, .admin-list-page-size select { min-height: 2.75rem; }
+  .admin-list-error { flex-direction: column; align-items: start; }
+  .admin-operation-section .admin-table [data-column='actions'] { width: auto; }
+  .admin-operation-section .admin-table [data-column='actions'] .admin-table__value { min-width: 0; }
+  .admin-operation-section .admin-table .admin-row-button { min-height: 2.75rem; }
+  .admin-operation-section .admin-table--transactions tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem .8rem; }
+  .admin-console .admin-operation-section .admin-table--transactions td { grid-template-columns: 1fr; gap: .12rem; }
+  .admin-operation-section .admin-table--transactions td:is([data-column='contributor'], [data-column='actions']) { grid-column: 1 / -1; }
+  .admin-operation-section .admin-table--transactions td[data-column='contributor'] { max-width: none; }
+  .admin-table--transactions [data-column='contributor'] .admin-table__label,
+  .admin-table--transactions [data-column='actions'] .admin-table__label { display: none; }
+  .admin-record-fields > div { grid-template-columns: 1fr; gap: .2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-list-spinner { animation: none; }
+}

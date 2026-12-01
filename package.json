@@ -1,0 +1,30 @@
+{
+  "name": "paroquia-santa-dulce",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:local": "node scripts/dev.mjs --local",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "test": "npm run test --prefix backend",
+    "test:all": "npm test && npm run test:e2e",
+    "test:e2e": "playwright test",
+    "build": "npm run build --prefix frontend",
+    "lint": "npm run lint --prefix frontend && eslint backend scripts --ext .js,.mjs",
+    "typecheck": "tsc -p tsconfig.audit.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "smtp-server": "^3.21.8",
+    "typescript": "^7.0.2"
+  }
+}

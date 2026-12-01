@@ -1,0 +1,345 @@
+.admin-agenda .admin-panel__head {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-agenda__view,
+.admin-agenda__month-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.admin-agenda__view {
+  background: var(--ds-subtle);
+  border: 1px solid var(--ds-line);
+  border-radius: 7px;
+  padding: 0.22rem;
+}
+
+.admin-agenda__view button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--ds-muted);
+  font-size: var(--ds-small);
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+}
+
+.admin-agenda__view button:hover {
+  color: var(--ds-petrol);
+}
+
+.admin-agenda__view button[aria-pressed="true"] {
+  background: var(--ds-surface);
+  border-color: var(--ds-control-line);
+  color: var(--ds-petrol-deep);
+}
+
+.admin-agenda .admin-agenda__filters {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.admin-agenda__filters .field input {
+  min-width: 0;
+}
+
+.admin-agenda__filter-actions {
+  grid-column: 1 / -1;
+  position: relative;
+}
+
+.admin-agenda__extra-filters[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.admin-agenda__advanced-fields {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 0.65rem;
+}
+
+.admin-agenda__clear {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  position: absolute;
+}
+
+.admin-agenda__date-error {
+  margin: 0.8rem 1.2rem;
+}
+
+.admin-agenda__calendar {
+  border-top: 1px solid var(--ds-line);
+  padding: 1.1rem 1.2rem;
+}
+
+.admin-agenda__month,
+.admin-agenda__details-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  justify-content: space-between;
+}
+
+.admin-agenda__month h3 {
+  color: var(--ds-petrol-deep);
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  font-weight: 550;
+}
+
+.admin-agenda__month h3::first-letter {
+  text-transform: uppercase;
+}
+
+.admin-agenda__month-arrow {
+  min-width: 42px;
+  padding-inline: 0.5rem;
+}
+
+.admin-agenda__month-arrow:first-child svg {
+  transform: rotate(180deg);
+}
+
+.admin-agenda__month-grid {
+  border-collapse: collapse;
+  margin-top: 0.35rem;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.admin-agenda__month-grid :is(td, th) {
+  border: 1px solid var(--ds-line);
+  padding: 0;
+}
+
+.admin-agenda__month-grid th {
+  background: var(--ds-subtle);
+  color: var(--ds-muted);
+  font-size: var(--ds-small);
+  font-weight: 650;
+  padding: 0.35rem 0;
+}
+
+.admin-agenda__month-grid abbr {
+  text-decoration: none;
+}
+
+.admin-agenda__month-grid td {
+  position: relative;
+  vertical-align: top;
+}
+
+.admin-agenda__blank {
+  background: var(--ds-subtle);
+}
+
+.admin-agenda__day {
+  align-content: start;
+  background: var(--ds-surface);
+  border: 0;
+  color: var(--ds-ink);
+  display: grid;
+  font-size: var(--ds-small);
+  font-weight: 700;
+  gap: 0.38rem;
+  min-height: 5.25rem;
+  min-width: 0;
+  padding: 0.42rem;
+  text-align: start;
+  width: 100%;
+}
+
+.admin-agenda__day:hover {
+  background: var(--ds-subtle);
+}
+
+.admin-agenda__day[aria-pressed="true"] {
+  background: #e8f0ed;
+  box-shadow: inset 0 0 0 2px var(--ds-petrol);
+}
+
+.admin-agenda__day:focus-visible {
+  outline-offset: -3px;
+}
+
+.admin-agenda__day[aria-current="date"] .admin-agenda__day-number {
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--ds-gold);
+  text-underline-offset: 0.18em;
+}
+
+.admin-agenda__day-info {
+  inset: 0.42rem 0.42rem auto;
+  pointer-events: none;
+  position: absolute;
+}
+
+.admin-agenda__day-counts {
+  align-items: center;
+  display: flex;
+  gap: 0.2rem;
+  justify-content: flex-end;
+}
+
+.admin-agenda__day-count {
+  border-radius: 4px;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 1.15rem;
+  padding-inline: 0.15rem;
+  text-align: center;
+}
+
+.admin-agenda__day-count--published {
+  background: #dce9e4;
+  color: var(--ds-petrol-deep);
+}
+
+.admin-agenda__day-count--draft {
+  background: #f1e7d5;
+  color: #654923;
+}
+
+.admin-agenda__legend {
+  color: var(--ds-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--ds-small);
+  gap: 0.3rem 0.75rem;
+  margin-top: 0.55rem;
+}
+
+.admin-agenda__day-preview {
+  color: var(--ds-muted);
+  display: grid;
+  font-size: 0.73rem;
+  gap: 0.14rem;
+  margin-top: 0.32rem;
+  min-width: 0;
+}
+
+.admin-agenda__day-preview > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-agenda__details {
+  border: 1px solid var(--ds-line);
+  border-radius: 7px;
+  margin-top: 1.2rem;
+  min-width: 0;
+}
+
+.admin-agenda__details-heading {
+  padding: 0.65rem 0.85rem;
+}
+
+.admin-agenda__details-heading h3,
+.admin-agenda__details .admin-empty h4 {
+  color: var(--ds-ink);
+  font-size: 0.98rem;
+  font-weight: 690;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.admin-agenda__details-heading h3:first-letter {
+  text-transform: uppercase;
+}
+
+.admin-agenda__details .admin-empty {
+  padding: 0.75rem 0.85rem;
+}
+
+.admin-agenda .admin-agenda__more {
+  align-items: center;
+  font-size: 1.15rem;
+  justify-content: center;
+  line-height: 1;
+  min-height: 38px;
+  padding: 0;
+  width: 38px;
+}
+
+.admin-agenda .admin-agenda__more::after {
+  display: none;
+}
+
+.admin-agenda-editor__schedule {
+  display: grid;
+  gap: 0.35rem 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.admin-agenda-editor__schedule p {
+  grid-column: 1 / -1;
+}
+
+.admin-agenda-editor__visibility {
+  background: var(--ds-subtle);
+  border: 1px solid var(--ds-line);
+  border-radius: 7px;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.admin-agenda-editor__visibility p {
+  padding-inline-start: 1.6rem;
+}
+
+@media (max-width: 1080px) {
+  .admin-agenda__advanced-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 660px) {
+  .admin-agenda .admin-agenda__filters {
+    gap: 0.5rem;
+  }
+
+  .admin-agenda__calendar {
+    padding: 0.75rem 0.6rem;
+  }
+
+  .admin-agenda__day {
+    min-height: 54px;
+    padding: 0.25rem 0.2rem;
+  }
+
+  .admin-agenda__day-preview {
+    display: none;
+  }
+
+  .admin-agenda__day-info {
+    inset: 1.5rem 0.2rem auto;
+  }
+
+  .admin-agenda__day-counts {
+    gap: 0.1rem;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .admin-agenda__day-count {
+    font-size: 0.63rem;
+    min-width: 0.9rem;
+    padding-inline: 0.08rem;
+  }
+
+  .admin-agenda__details-heading {
+    padding: 0.65rem;
+  }
+}
+

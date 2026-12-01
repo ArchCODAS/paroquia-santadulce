@@ -1,0 +1,19 @@
+.community-admin-filters { display: grid; grid-template-columns: minmax(9rem, 2fr) auto repeat(2, minmax(8rem, 1fr)); align-items: end; gap: .7rem; }
+.community-admin-actions summary::after { display: none; }
+.community-admin-actions summary { min-width: 2.4rem; }
+.community-admin-editor.ds-modal--drawer { width: min(43rem, 100%); }
+.community-admin-base, .community-admin-entry { min-width: 0; padding: 0; margin: 0; border: 0; }
+.community-admin-form-section { min-width: 0; border-top: 1px solid var(--ds-line); padding-block: 1rem .35rem; }
+.community-admin-form-section h3 { margin-bottom: .7rem; font-size: 1rem; }
+.community-admin-form-section .checkbox-field { margin-top: .7rem; }
+.community-admin-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.community-admin-fields input { min-width: 0; }
+.community-admin-wide { grid-column: 1 / -1; }
+.community-admin-entry { display: grid; gap: .65rem; margin-block: .85rem; padding: .75rem; border: 1px solid var(--ds-line); border-radius: var(--ds-radius); }
+.community-admin-entry legend { padding-inline: .25rem; font-weight: 650; }
+.community-admin-entry > button { justify-self: start; }
+.community-admin-form-section > .admin-row-button { margin-top: .6rem; }
+.community-admin-preview { width: min(10rem, 100%); aspect-ratio: 4/3; object-fit: cover; }
+@media (max-width: 1100px) { .community-admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .community-admin-fields { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .community-admin-filters { grid-template-columns: minmax(0, 1fr); } }

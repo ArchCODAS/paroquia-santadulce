@@ -1,0 +1,94 @@
+.public-agenda__schedule .public-agenda__events {
+  gap: 0.35rem;
+}
+
+.public-site .public-agenda__schedule .public-agenda__event {
+  align-items: start;
+  column-gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.public-site .public-agenda__schedule .public-agenda__event--next {
+  background: #e8f0eb;
+  border-radius: 5px;
+  box-shadow: inset 3px 0 #ae8952;
+}
+
+.public-site .public-agenda__schedule .public-agenda__event time {
+  font-size: 1.04rem;
+  line-height: 1.45;
+}
+
+.public-agenda__event-heading {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  margin-bottom: 0.32rem;
+}
+
+.public-agenda__event-heading :is(h2, h3),
+.public-agenda__schedule .public-agenda__status-title {
+  color: var(--public-deep);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.public-agenda__schedule .public-agenda__status-title {
+  margin-bottom: 0.35rem;
+}
+
+.public-agenda__next-label {
+  color: #38594b;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.public-agenda__skeleton {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.public-agenda__skeleton > div {
+  border-top: 1px solid var(--public-line);
+  display: grid;
+  gap: 0.4rem 0.75rem;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  padding: 0.7rem 0.75rem 0.15rem;
+}
+
+.public-agenda__skeleton span {
+  background: #e0e7df;
+  border-radius: 0.25rem;
+  display: block;
+  height: 0.8rem;
+  max-width: 100%;
+  width: 3rem;
+}
+
+.public-agenda__skeleton span:nth-child(2) {
+  width: 13rem;
+}
+
+.public-agenda__skeleton span:nth-child(3) {
+  grid-column: 2;
+  width: 8rem;
+}
+
+@media (max-width: 680px) {
+  .public-site .public-agenda__schedule .public-agenda__event {
+    column-gap: 0.6rem;
+    padding-inline: 0.55rem;
+  }
+}
+.agenda-public-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-block: .75rem 1rem; }
+.agenda-public-filters > p { grid-column: 1/-1; }
+.agenda-event-place { display: grid; justify-items: start; gap: .15rem; overflow-wrap: anywhere; }
+.agenda-event-place a { text-decoration: underline; text-underline-offset: .2em; color: var(--ds-petrol); }
+@media (max-width: 500px) {
+  .agenda-public-filters { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,42 @@
+.community-page { padding-block: clamp(1.4rem, 4vw, 3rem) clamp(3rem, 7vw, 6rem); background: var(--ds-paper); color: var(--ds-ink); }
+.community-page :is(h1, h2, h3) { color: var(--ds-petrol-deep); font-family: var(--ds-serif); font-weight: 500; overflow-wrap: anywhere; }
+.community-breadcrumb { display: flex; flex-wrap: wrap; gap: .25rem .65rem; font-size: .875rem; color: var(--ds-muted); }
+.community-breadcrumb a, .community-prose a, #community-map a { color: var(--ds-petrol); text-decoration: underline; text-underline-offset: .2em; }
+.community-heading { padding-block: clamp(2rem, 6vw, 4.75rem) clamp(1.5rem, 4vw, 3rem); }
+.community-heading h1 { font-size: clamp(2.4rem, 5.5vw, 4.45rem); line-height: 1.06; }
+.community-heading p:not(.community-kicker) { max-width: 58ch; margin-top: .8rem; color: var(--ds-muted); font-size: clamp(1rem, 2vw, 1.15rem); }
+.community-heading:has(.community-hero-photo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); align-items: center; gap: 2rem; }
+.community-hero-photo { inline-size: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--ds-subtle); }
+.community-kicker { margin-bottom: .55rem; color: var(--ds-gold); font-size: .875rem; font-weight: 650; }
+.community-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 19rem)); gap: .8rem; margin-bottom: 1.15rem; }
+.community-directory { border-bottom: 1px solid var(--ds-line); }
+.community-directory:empty { border: 0; }
+.community-directory__item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 1.75rem; padding-block: clamp(1.3rem, 3.6vw, 2.4rem); border-top: 1px solid var(--ds-line); }
+.community-directory__item:has(img) { grid-template-columns: minmax(8rem, .4fr) minmax(0, 1fr); }
+.community-directory__item[data-matrix] { border-top: 2px solid var(--ds-gold); }
+.community-directory__item img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.community-directory__item h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); }
+.community-directory__item h2 a:hover { text-decoration: underline; text-underline-offset: .15em; }
+.community-directory__item h2 + p { margin-top: .55rem; max-width: 65ch; }
+.community-directory__item .public-arrow-link, .community-section .public-arrow-link, .community-return { margin-top: .6rem; }
+.community-next { margin-top: .65rem; color: var(--ds-muted); }
+.community-next strong { color: var(--ds-ink); margin-inline-end: .25rem; }
+.community-section { padding-block: clamp(1.4rem, 4vw, 2.65rem); border-top: 1px solid var(--ds-line); }
+.community-section h2 { font-size: clamp(1.55rem, 3vw, 2.4rem); margin-bottom: .65rem; }
+.community-section address { font-style: normal; }
+.community-prose p { max-width: 70ch; margin-bottom: .45rem; white-space: pre-line; }
+.community-event-group { margin-top: 1rem; }
+.community-event-group h3 { font-size: 1.3rem; margin-bottom: .5rem; }
+.community-lines { max-width: 68rem; list-style: none; margin: .65rem 0; padding: 0; }
+.community-lines li { display: grid; grid-template-columns: minmax(8rem, .42fr) minmax(0, 1fr); gap: .25rem 1rem; padding-block: .75rem; border-bottom: 1px solid var(--ds-line); }
+.community-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .8rem; }
+#community-map iframe { display: block; width: 100%; max-width: 58rem; height: clamp(15rem, 38vw, 26rem); margin-block: .75rem .35rem; border: 1px solid var(--ds-line); }
+.community-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+.community-section:has(.community-gallery:empty) { display: none; }
+.community-gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.community-message { padding-block: 1.25rem; border-top: 1px solid var(--ds-line); color: var(--ds-muted); }
+.community-message .button { margin-top: .6rem; }
+.community-page :is(p, dd, address) { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .community-heading:has(.community-hero-photo), .community-directory__item:has(img), .community-filters, .community-lines li { grid-template-columns: minmax(0, 1fr); }
+}

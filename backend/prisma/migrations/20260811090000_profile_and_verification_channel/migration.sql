@@ -1,0 +1,15 @@
+ALTER TABLE `User`
+  ADD COLUMN `verificationChannel` ENUM('EMAIL', 'SMS') NULL,
+  ADD COLUMN `phoneVerifiedAt` DATETIME(3) NULL;
+
+ALTER TABLE `Member`
+  ADD COLUMN `cpf` VARCHAR(14) NULL,
+  ADD COLUMN `cep` VARCHAR(9) NULL,
+  ADD COLUMN `logradouro` VARCHAR(191) NULL,
+  ADD COLUMN `numero` VARCHAR(30) NULL,
+  ADD COLUMN `complemento` VARCHAR(100) NULL,
+  ADD COLUMN `bairro` VARCHAR(100) NULL,
+  ADD COLUMN `cidade` VARCHAR(100) NULL,
+  ADD COLUMN `estado` VARCHAR(2) NULL;
+
+CREATE UNIQUE INDEX `Member_cpf_key` ON `Member`(`cpf`);

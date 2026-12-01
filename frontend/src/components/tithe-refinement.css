@@ -1,0 +1,156 @@
+.public-contributions .donation-card .tithe-fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.public-contributions .donation-card .tithe-group {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+}
+
+.public-contributions .donation-card .tithe-group--contact {
+  padding-top: 1rem;
+  border-top: 1px solid var(--ds-line);
+}
+
+.public-contributions .donation-card .tithe-amount .currency-input {
+  min-height: 3.25rem;
+  background: #f5f8f5;
+  transition: background-color .14s ease, border-color .14s ease;
+}
+
+.public-contributions .donation-card .tithe-amount .currency-input:focus-within {
+  background: var(--ds-surface);
+  border-color: var(--ds-petrol);
+}
+
+.public-contributions .donation-card .tithe-amount .currency-input > span {
+  padding: .65rem .85rem;
+  border-right: 1px solid var(--ds-line);
+  background: transparent;
+  color: var(--ds-muted);
+  font-size: .93rem;
+}
+
+.public-contributions .donation-card .tithe-amount .currency-input input {
+  min-height: 3.15rem;
+  background: transparent;
+  color: var(--ds-petrol-deep);
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.public-contributions .donation-card .tithe-amount__hint {
+  margin-top: .3rem;
+  color: var(--ds-muted);
+}
+
+.public-contributions .donation-card .tithe-consent {
+  display: grid;
+  gap: .75rem;
+  padding: .85rem .95rem;
+  border: 1px solid #dfded2;
+  border-radius: var(--ds-radius);
+  background: #f7f5ee;
+}
+
+.public-contributions .donation-card .tithe-consent .checkbox-field {
+  min-height: unset;
+}
+
+.public-contributions .donation-card .tithe-consent .privacy-notice a {
+  color: var(--ds-petrol);
+}
+
+.public-contributions .donation-card .tithe-feedback {
+  margin: 0;
+}
+
+.public-contributions .donation-card .pix-result {
+  display: grid;
+  gap: .85rem;
+  text-align: left;
+}
+
+.public-contributions .donation-card .pix-result .icon-disc {
+  display: none;
+}
+
+.public-contributions .donation-card .pix-result h3 {
+  margin: 0;
+  color: var(--ds-petrol-deep);
+  font-size: 1.3rem;
+}
+
+.public-contributions .donation-card .pix-reference {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding-block: .75rem;
+  border-block: 1px solid var(--ds-line);
+}
+
+.public-contributions .donation-card .pix-reference p {
+  display: grid;
+  gap: .1rem;
+}
+
+.public-contributions .donation-card .pix-reference strong {
+  color: var(--ds-petrol-deep);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.public-contributions .donation-card .tithe-key > p {
+  margin-bottom: .3rem;
+  color: var(--ds-ink);
+  font-weight: 650;
+}
+
+.public-contributions .donation-card .tithe-key .pix-code {
+  margin: 0;
+  border: 1px solid var(--ds-control-line);
+  border-radius: var(--ds-radius);
+  background: var(--ds-subtle);
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+
+.public-contributions .donation-card .tithe-copy-confirmation {
+  color: var(--ds-success);
+  font-weight: 650;
+}
+
+.public-contributions .donation-card .tithe-copy-confirmation:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.public-contributions .donation-card .pix-result .text-button {
+  justify-self: start;
+  min-height: var(--ds-control-height);
+  margin: 0;
+  text-align: left;
+  text-underline-offset: .2em;
+}
+
+@media (min-width: 1100px) {
+  .public-contributions .donation-card .tithe-group--contact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .public-contributions .donation-card .pix-reference {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-contributions .donation-card .tithe-amount .currency-input {
+    transition: none;
+  }
+}

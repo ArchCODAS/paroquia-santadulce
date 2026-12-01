@@ -1,0 +1,1 @@
+ALTER TABLE `User` ADD COLUMN `receberComunicados` BOOLEAN NOT NULL DEFAULT true;

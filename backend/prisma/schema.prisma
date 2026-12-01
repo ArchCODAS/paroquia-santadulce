@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  SECRETARY
+}
+
+enum DonationStatus {
+  PENDING
+  APPROVED
+  CANCELLED
+}
+
+enum DonationKind {
+  TITHE
+  DONATION
+}
+
+enum VerificationChannel {
+  EMAIL
+  SMS
+}
+
+enum CommunityType {
+  MATRIX
+  CHURCH
+  CHAPEL
+  OTHER
+}
+
+enum CommunityStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum EventKind {
+  MASS
+  CELEBRATION
+  NOVENA
+  ADORATION
+  PASTORAL
+  FORMATION
+  FEAST
+  OTHER
+}
+
+enum MassFrequency {
+  WEEKLY
+  FORTNIGHTLY
+  MONTHLY
+  OTHER
+}
+
+model User {
+  id                     String               @id @default(uuid())
+  nome                   String
+  email                  String               @unique
+  senha                  String
+  role                   Role                 @default(MEMBER)
+  receberComunicados     Boolean              @default(true)
+  emailVerifiedAt        DateTime?
+  verificationCodeHash   String?              @db.VarChar(191)
+  verificationExpiresAt  DateTime?
+  verificationAttempts   Int                  @default(0)
+  verificationChannel    VerificationChannel?
+  phoneVerifiedAt        DateTime?
+  passwordResetHash      String?              @db.VarChar(191)
+  passwordResetExpiresAt DateTime?
+  sessionVersion         Int                  @default(0)
+  member                 Member?
+  auditLogs              AuditLog[]
+  confirmedDonations     Donation[]           @relation("DonationConfirmedBy")
+  createdAt              DateTime             @default(now())
+
+  @@index([role, createdAt])
+}
+
+model AgendaEvent {
+  id              String     @id @default(uuid())
+  startsAt        DateTime
+  title           String
+  celebrant       String
+  notes           String?    @db.Text
+  published       Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  kind            EventKind  @default(OTHER)
+  cancelled       Boolean    @default(false)
+  communityId     String?
+  community       Community? @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  externalName    String?
+  externalAddress String?    @db.VarChar(500)
+
+  @@index([startsAt])
+  @@index([published, startsAt])
+  @@index([communityId, published, startsAt])
+  @@index([kind, published, startsAt])
+}
+
+model Community {
+  id             String                  @id @default(uuid())
+  name           String
+  slug           String                  @unique @db.VarChar(100)
+  type           CommunityType
+  matrixKey      Int?                    @unique
+  status         CommunityStatus         @default(ACTIVE)
+  published      Boolean                 @default(false)
+  patron         String?
+  feastDate      String?                 @db.VarChar(5)
+  summary        String?                 @db.VarChar(500)
+  history        String?                 @db.Text
+  postalCode     String?                 @db.VarChar(9)
+  street         String?
+  streetNumber   String?                 @db.VarChar(30)
+  complement     String?
+  district       String?
+  city           String?
+  state          String?                 @db.VarChar(2)
+  latitude       Float?
+  longitude      Float?
+  mapUrl         String?                 @db.VarChar(2048)
+  phone          String?                 @db.VarChar(32)
+  whatsapp       String?                 @db.VarChar(32)
+  email          String?
+  officeHours    String?                 @db.Text
+  additionalInfo String?                 @db.Text
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  events         AgendaEvent[]
+  images         CommunityImage[]
+  schedules      CommunityMassSchedule[]
+
+  @@index([status, published, name])
+}
+
+model CommunityImage {
+  id          String    @id @default(uuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  position    Int
+  url         String    @db.VarChar(2048)
+  alt         String
+
+  @@unique([communityId, position])
+}
+
+model CommunityMassSchedule {
+  id          String        @id @default(uuid())
+  communityId String
+  community   Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  weekday     Int
+  time        String        @db.Char(5)
+  frequency   MassFrequency
+  notes       String?       @db.VarChar(500)
+  validFrom   DateTime?     @db.Date
+  validUntil  DateTime?     @db.Date
+  active      Boolean       @default(true)
+
+  @@index([communityId, weekday, time])
+}
+
+model Member {
+  id          String     @id @default(uuid())
+  nome        String
+  telefone    String
+  email       String     @unique
+  cpf         String?    @unique @db.VarChar(14)
+  cep         String?    @db.VarChar(9)
+  logradouro  String?    @db.VarChar(191)
+  numero      String?    @db.VarChar(30)
+  complemento String?    @db.VarChar(100)
+  bairro      String?    @db.VarChar(100)
+  cidade      String?    @db.VarChar(100)
+  estado      String?    @db.VarChar(2)
+  userId      String?    @unique
+  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  donations   Donation[]
+  createdAt   DateTime   @default(now())
+}
+
+model AuthThrottle {
+  key           String    @id @db.VarChar(191)
+  failures      Int       @default(0)
+  lockUntil     DateTime?
+  lastAttemptAt DateTime  @default(now())
+}
+
+model Donation {
+  id             String         @id @default(uuid())
+  reference      String         @unique @default(uuid())
+  idempotencyKey String?        @unique
+  amount         Decimal        @db.Decimal(10, 2)
+  status         DonationStatus @default(PENDING)
+  kind           DonationKind   @default(TITHE)
+  paymentMethod  String         @default("PIX")
+  pixCode        String?
+  donorName      String?
+  donorEmail     String?
+  donorPhone     String?
+  cancelReason   String?        @db.VarChar(500)
+  confirmedAt    DateTime?
+  confirmedById  String?
+  confirmedBy    User?          @relation("DonationConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  memberId       String?
+  member         Member?        @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([kind, status, createdAt])
+  @@index([kind, status, confirmedAt])
+  @@index([memberId, createdAt])
+  @@index([memberId, kind, status, confirmedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(100)
+  entityId   String?  @db.VarChar(191)
+  ipAddress  String?  @db.VarChar(64)
+  metadata   Json?
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
