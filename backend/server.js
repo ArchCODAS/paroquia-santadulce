@@ -52,6 +52,9 @@ app.use((error, req, res, next) => {
   }
   if (error.status === 503) return res.status(503).json({ error: error.message });
   console.error('Falha na API:', req.method, req.route?.path || '(sem rota)', error.name, error.code || 'UNEXPECTED_ERROR');
+  if (error.code === 'P2022' && typeof error.meta?.column === 'string') {
+    console.error('Coluna ausente no banco:', error.meta.column);
+  }
   return res.status(500).json({ error: 'Erro interno no servidor.' });
 });
 
