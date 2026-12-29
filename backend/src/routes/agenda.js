@@ -79,7 +79,8 @@ async function saveEvent(req, res, next) {
         : await tx.agendaEvent.create({ data, include });
       if (previous && (event.cancelled && !previous.cancelled || event.startsAt.getTime() !== previous.startsAt.getTime())) {
         const affected = await tx.massIntent.findMany({ where: { eventId: event.id, status: { in: [MassIntentStatus.PENDING, MassIntentStatus.UNDER_REVIEW, MassIntentStatus.CONFIRMED] } }, select: { id: true, requesterId: true, protocol: true } });
-        if (affected.length) await tx.notification.createMany({ data: affected.map((intent) => ({ userId: intent.requesterId, intentId: intent.id, type: event.cancelled ? 'MASS_INTENT_EVENT_CANCELLED' : 'MASS_INTENT_EVENT_CHANGED', message: event.cancelled ? `A celebração da intenção ${intent.protocol} foi cancelada. A secretaria poderá reagendá-la.` : `A data ou horário da celebração da intenção ${intent.protocol} foi alterado.` })) });
+        const linked = affected.filter((intent) => intent.requesterId);
+        if (linked.length) await tx.notification.createMany({ data: linked.map((intent) => ({ userId: intent.requesterId, intentId: intent.id, type: event.cancelled ? 'MASS_INTENT_EVENT_CANCELLED' : 'MASS_INTENT_EVENT_CHANGED', message: event.cancelled ? `A celebração da intenção ${intent.protocol} foi cancelada. A secretaria poderá reagendá-la.` : `A data ou horário da celebração da intenção ${intent.protocol} foi alterado.` })) });
       }
       await writeAudit(req, id ? 'AGENDA_UPDATED' : 'AGENDA_CREATED', 'AgendaEvent', event.id, eventDetails(event), tx);
       return { status: id ? 200 : 201, body: { event } };

@@ -13,7 +13,7 @@ const staffOnly = [authenticateToken, requireRole(Role.ADMIN, Role.SECRETARY)];
 const statuses = new Set(Object.values(MassIntentStatus));
 const publicStatus = (status) => ({ PENDING: 'Pendente', UNDER_REVIEW: 'Em análise', CONFIRMED: 'Confirmada', CELEBRATED: 'Celebrada', REFUSED: 'Recusada', CANCELLED: 'Cancelada' }[status] || status);
 const intentSelect = {
-  id: true, protocol: true, status: true, personNames: true, description: true, observations: true, secretaryNotes: true, createdAt: true, updatedAt: true,
+  id: true, protocol: true, status: true, personNames: true, requesterName: true, description: true, observations: true, secretaryNotes: true, createdAt: true, updatedAt: true,
   category: { select: { id: true, name: true, slug: true } },
   requester: { select: { id: true, nome: true, email: true } },
   requesterCommunity: { select: { id: true, name: true, slug: true } },
@@ -145,26 +145,27 @@ router.patch('/member/mass-intentions/:id/cancel', ...memberOnly, async (req, re
 router.post('/admin/mass-intentions', ...staffOnly, async (req, res, next) => {
   const requesterId = clean(req.body.requesterId, 191);
   const requesterEmail = clean(req.body.requesterEmail, 191).toLowerCase();
+  const requesterName = clean(req.body.requesterName, 191);
   const categoryId = clean(req.body.categoryId, 191);
   const eventId = clean(req.body.eventId, 191);
   const personNames = clean(req.body.personNames, 500);
   const description = clean(req.body.description, 4000);
   const observations = clean(req.body.observations, 1000);
   const status = req.body.status || MassIntentStatus.CONFIRMED;
-  if ((!validId(requesterId) && !validEmail(requesterEmail)) || !validId(categoryId) || !validId(eventId) || !statuses.has(status) || personNames.length < 2) return res.status(400).json({ error: 'Informe fiel, categoria, celebração e nomes válidos.' });
+  if ((requesterId && !validId(requesterId)) || (requesterEmail && !validEmail(requesterEmail)) || !validId(categoryId) || !validId(eventId) || !statuses.has(status) || personNames.length < 2) return res.status(400).json({ error: 'Informe categoria, celebração e nomes da intenção válidos.' });
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const requester = await tx.user.findFirst({ where: requesterId ? { id: requesterId, role: Role.MEMBER } : { email: requesterEmail, role: Role.MEMBER }, select: { id: true, member: { select: { communityId: true } } } });
+      const requester = requesterId || requesterEmail ? await tx.user.findFirst({ where: requesterId ? { id: requesterId, role: Role.MEMBER } : { email: requesterEmail, role: Role.MEMBER }, select: { id: true, member: { select: { communityId: true } } } }) : null;
       const category = await tx.intentCategory.findFirst({ where: { id: categoryId, active: true }, select: { id: true } });
       const event = await tx.agendaEvent.findUnique({ where: { id: eventId }, include: { community: { select: { id: true, name: true, slug: true, status: true, published: true } } } });
-      if (!requester) return { status: 404, body: { error: 'Fiel não encontrado.' } };
+      if ((requesterId || requesterEmail) && !requester) return { status: 404, body: { error: 'Fiel não encontrado.' } };
       if (!category) return { status: 400, body: { error: 'Categoria indisponível.' } };
       const count = await tx.massIntent.count({ where: { eventId, status: { notIn: [MassIntentStatus.CANCELLED, MassIntentStatus.REFUSED] } } });
       const availability = eventIsAvailable(event, count);
       if (availability) return { status: 409, body: { error: availability } };
       const finalStatus = status === MassIntentStatus.PENDING || status === MassIntentStatus.UNDER_REVIEW || status === MassIntentStatus.CONFIRMED ? status : MassIntentStatus.CONFIRMED;
-      const item = await tx.massIntent.create({ data: { protocol: protocol(), requesterId: requester.id, requesterCommunityId: requester.member?.communityId || null, celebrationCommunityId: event.communityId, eventId, categoryId, status: finalStatus, personNames, description, observations, history: { create: { toStatus: finalStatus, note: 'Cadastrada presencialmente pela secretaria.', actorId: req.user.id } } }, select: intentSelect });
-      await notify(tx, requester.id, item.id, 'MASS_INTENT_CREATED_BY_STAFF', `A secretaria cadastrou a intenção ${item.protocol}.`);
+      const item = await tx.massIntent.create({ data: { protocol: protocol(), requesterId: requester?.id || null, requesterName: requesterName || null, requesterCommunityId: requester?.member?.communityId || null, celebrationCommunityId: event.communityId, eventId, categoryId, status: finalStatus, personNames, description: description || null, observations, history: { create: { toStatus: finalStatus, note: 'Cadastrada presencialmente pela secretaria.', actorId: req.user.id } } }, select: intentSelect });
+      if (requester) await notify(tx, requester.id, item.id, 'MASS_INTENT_CREATED_BY_STAFF', `A secretaria cadastrou a intenção ${item.protocol}.`);
       await writeAudit(req, 'MASS_INTENT_CREATED_BY_STAFF', 'MassIntent', item.id, { protocol: item.protocol, eventId, categoryId }, tx);
       return { status: 201, body: { intent: serialized(item) } };
     });
@@ -189,7 +190,7 @@ router.get('/admin/mass-intentions', ...staffOnly, async (req, res, next) => {
   if (typeof q !== 'string' || q.length > 128) return res.status(400).json({ error: 'Busca inválida.' });
   const where = { ...(status ? { status } : {}), ...(categoryId && validId(categoryId) ? { categoryId } : {}), ...(communityId && validId(communityId) ? { celebrationCommunityId: communityId } : {}), ...(eventId && validId(eventId) ? { eventId } : {}),
     ...(from || to ? { createdAt: { ...(from ? { gte: new Date(`${from}T00:00:00-03:00`) } : {}), ...(to ? { lte: new Date(`${to}T23:59:59.999-03:00`) } : {}) } } : {}),
-    ...(q.trim() ? { OR: [{ protocol: q.trim() }, { personNames: { contains: q.trim() } }, { requester: { nome: { contains: q.trim() } } }] } : {}) };
+    ...(q.trim() ? { OR: [{ protocol: q.trim() }, { personNames: { contains: q.trim() } }, { requesterName: { contains: q.trim() } }, { requester: { nome: { contains: q.trim() } } }] } : {}) };
   try {
     const [items, total] = await prisma.$transaction([prisma.massIntent.findMany({ where, skip: (pageNumber - 1) * pageLimit, take: pageLimit, orderBy: { createdAt: 'desc' }, select: intentSelect }), prisma.massIntent.count({ where })]);
     return res.json({ items: items.map(serialized), page: pageNumber, limit: pageLimit, total, totalPages: Math.ceil(total / pageLimit) });
@@ -233,8 +234,8 @@ router.patch('/admin/mass-intentions/:id', ...staffOnly, async (req, res, next) 
         ...(status && status !== current.status ? { history: { create: { fromStatus: current.status, toStatus: status, note: changeReason || secretaryNotes || null, actorId: req.user.id } } } : {}),
       }, select: intentSelect });
       const changedStatus = status && status !== current.status;
-      if (changedStatus) await notify(tx, current.requester.id, current.id, `MASS_INTENT_${status}`, `Sua intenção ${current.protocol} está agora como “${publicStatus(status)}”.`);
-      if (eventId !== undefined && eventId !== current.eventId) await notify(tx, current.requester.id, current.id, 'MASS_INTENT_EVENT_CHANGED', `A celebração da intenção ${current.protocol} foi alterada pela secretaria.`);
+      if (changedStatus && current.requester) await notify(tx, current.requester.id, current.id, `MASS_INTENT_${status}`, `Sua intenção ${current.protocol} está agora como “${publicStatus(status)}”.`);
+      if (current.requester && eventId !== undefined && eventId !== current.eventId) await notify(tx, current.requester.id, current.id, 'MASS_INTENT_EVENT_CHANGED', `A celebração da intenção ${current.protocol} foi alterada pela secretaria.`);
       await writeAudit(req, 'MASS_INTENT_UPDATED', 'MassIntent', current.id, { protocol: current.protocol, ...(changedStatus ? { fromStatus: current.status, toStatus: status } : {}), ...(eventId !== undefined ? { eventId, changeReason } : {}) }, tx);
       return { status: 200, body: { intent: serialized(updated) } };
     });

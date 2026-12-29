@@ -199,8 +199,9 @@ model IntentCategory {
 model MassIntent {
   id                     String              @id @default(uuid())
   protocol               String              @unique @db.VarChar(40)
-  requesterId            String
-  requester              User                @relation("MassIntentRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  requesterId            String?
+  requester              User?               @relation("MassIntentRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  requesterName          String?             @db.VarChar(191)
   requesterCommunityId   String?
   requesterCommunity     Community?          @relation("MassIntentRequesterCommunity", fields: [requesterCommunityId], references: [id], onDelete: SetNull)
   celebrationCommunityId String?
