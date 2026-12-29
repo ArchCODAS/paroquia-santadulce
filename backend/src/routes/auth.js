@@ -31,20 +31,52 @@ const historicalProfile = (user) => user?.member && (user.member.createdAt < use
 router.post('/login', authRequestRateLimit('login', 10), async (req, res) => {
   const email = normalizeEmail(req.body.email);
   const { senha } = req.body;
-  // The generous legacy limit permits accounts created before the bcrypt length check to log in and change their password.
+
   if (!validEmail(email) || typeof senha !== 'string' || !senha.length || senha.length > 1000) {
     return res.status(400).json({ error: 'Informe e-mail e senha válidos.' });
   }
+
   await assertAllowed(req, email);
-  const user = await prisma.user.findUnique({ where: { email } });
-  const passwordMatches = await bcrypt.compare(senha, user?.senha ?? dummyPasswordHash);
+
+  const user = await prisma.user.findUnique({
+    where: { email }
+  });
+
+  const passwordMatches = await bcrypt.compare(
+    senha,
+    user?.senha ?? dummyPasswordHash
+  );
+
+  // Diagnóstico temporário: não exibe senha nem hash.
+  console.log('[LOGIN DEBUG]', {
+    email,
+    usuarioEncontrado: Boolean(user),
+    senhaCorreta: Boolean(user && passwordMatches),
+    role: user?.role,
+    emailVerificado: Boolean(user?.emailVerifiedAt),
+    telefoneVerificado: Boolean(user?.phoneVerifiedAt)
+  });
+
   if (!user || !passwordMatches) {
     await registerFailure(req, email);
-    return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
+    return res.status(401).json({
+      error: 'E-mail ou senha inválidos.'
+    });
   }
-  if (!confirmed(user)) return res.status(403).json({ error: 'Confirme seu cadastro antes de acessar.', code: 'ACCOUNT_UNVERIFIED' });
+
+  if (!confirmed(user)) {
+    return res.status(403).json({
+      error: 'Confirme seu cadastro antes de acessar.',
+      code: 'ACCOUNT_UNVERIFIED'
+    });
+  }
+
   await clearFailures(email);
-  return res.json({ token: createToken(user), user: publicUser(user) });
+
+  return res.json({
+    token: createToken(user),
+    user: publicUser(user)
+  });
 });
 
 router.post('/register', authRequestRateLimit('register'), async (req, res, next) => {
