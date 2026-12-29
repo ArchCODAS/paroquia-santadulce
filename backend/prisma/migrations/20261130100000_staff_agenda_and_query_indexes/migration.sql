@@ -7,8 +7,10 @@ CREATE INDEX `User_role_createdAt_idx`
 
 -- Existing events were public. Preserve their publication state before changing the default.
 ALTER TABLE `AgendaEvent`
-  ADD COLUMN `published` BOOLEAN NOT NULL DEFAULT TRUE,
-  ADD INDEX `AgendaEvent_published_startsAt_idx` (`published`, `startsAt`);
+  ADD COLUMN `published` BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE INDEX `AgendaEvent_published_startsAt_idx`
+  ON `AgendaEvent` (`published`, `startsAt`);
 
 ALTER TABLE `AgendaEvent` ALTER COLUMN `published` SET DEFAULT FALSE;
 
