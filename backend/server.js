@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { config } from './src/config.js';
 import { prisma } from './src/db.js';
@@ -39,7 +40,9 @@ app.get('/api/health', async (_req, res) => { try { await prisma.$queryRaw`SELEC
 app.use('/api', authRoutes, profileRoutes, agendaRoutes, adminRoutes, donationRoutes, communityRoutes, publicationRoutes, massIntentRoutes, communityMembershipRoutes, memberRequestRoutes);
 app.use('/api', createLiturgyRouter());
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota da API não encontrada.' }));
-if (process.env.PUBLIC_SITE_ORIGIN) app.use(siteRoutes(process.env.PUBLIC_SITE_ORIGIN));
+// The API deployment can run without the separate frontend build.
+const hasPublicSiteBuild = existsSync(new URL('../frontend/dist/index.html', import.meta.url));
+if (process.env.PUBLIC_SITE_ORIGIN && hasPublicSiteBuild) app.use(siteRoutes(process.env.PUBLIC_SITE_ORIGIN));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.code === 'CORS_DENIED') return res.status(403).json({ error: error.message });
