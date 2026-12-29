@@ -113,7 +113,7 @@ async function save(req, res, next) {
         : await tx.community.create({ data: fields, include: assets });
       await writeAudit(req, id ? 'COMMUNITY_UPDATED' : 'COMMUNITY_CREATED', 'Community', row.id, { status: row.status, published: row.published, type: row.type }, tx);
       return { status: id ? 200 : 201, data: row };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     return res.status(result.status).json(result.data);
   } catch (error) {
     if (error.code === 'P2025' && expected) return res.status(409).json(staleRevision);

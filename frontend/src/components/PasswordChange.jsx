@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiRequest, authHeaders, notifySessionEnd } from '../lib/api';
+import PasswordField from './ui/PasswordField';
 
 const initial = { senhaAtual: '', novaSenha: '', confirmation: '' };
 
@@ -39,9 +40,9 @@ export default function PasswordChange({ token }) {
     <p>Depois de alterar a senha, entre novamente.</p>
     {error && <p className="alert alert--error" role="alert">{error}</p>}
     <form className="stack-form" onSubmit={submit}>
-      <label className="field"><span>Senha atual</span><input type="password" name="senhaAtual" autoComplete="current-password" required value={form.senhaAtual} onChange={change} /></label>
-      <label className="field"><span>Nova senha</span><input type="password" name="novaSenha" minLength="8" autoComplete="new-password" required value={form.novaSenha} onChange={change} /></label>
-      <label className="field"><span>Repita a nova senha</span><input type="password" name="confirmation" minLength="8" autoComplete="new-password" required value={form.confirmation} onChange={change} /></label>
+      <PasswordField label="Senha atual" name="senhaAtual" autoComplete="current-password" required value={form.senhaAtual} onChange={change} />
+      <PasswordField label="Nova senha" name="novaSenha" minLength={8} autoComplete="new-password" required value={form.novaSenha} onChange={change} />
+      <PasswordField label="Repita a nova senha" name="confirmation" minLength={8} autoComplete="new-password" required value={form.confirmation} onChange={change} />
       <button className="button button--primary" disabled={saving}>{saving ? 'Alterando senha…' : 'Confirmar nova senha'}</button>
     </form>
   </section>;

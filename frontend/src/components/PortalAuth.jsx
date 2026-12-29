@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import Icon from './ui/Icon';
+import PasswordField from './ui/PasswordField';
 import './PortalAuth.css';
 
 const initialForm = { nome: '', email: '', senha: '', telefone: '', verificationChannel: 'EMAIL', communityId: '' };
@@ -134,9 +135,9 @@ export default function PortalAuth({ staff, onAuthSuccess, sessionNotice }) {
         </>}
         {!verify && !reset && <label className="field"><span>E-mail</span><input name="email" type="email" maxLength="191" autoComplete={login ? 'username' : 'email'} required value={form.email} onChange={update} /></label>}
         {(verify || reset) && <label className="field"><span>{verify ? 'Código de confirmação' : 'Código recebido'}</span><input className="auth-view__code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))} /></label>}
-        {(login || register || reset) && <label className="field"><span>{reset ? 'Nova senha' : 'Senha'}</span><input name="senha" type="password" minLength={login ? undefined : 8} autoComplete={login ? 'current-password' : 'new-password'} required value={form.senha} onChange={update} /></label>}
+        {(login || register || reset) && <PasswordField key={mode} label={reset ? 'Nova senha' : 'Senha'} name="senha" minLength={login ? undefined : 8} autoComplete={login ? 'current-password' : 'new-password'} required value={form.senha} onChange={update} />}
         {login && <button type="button" className="text-button auth-view__recover" onClick={() => switchMode('recover')}>Esqueci minha senha</button>}
-        {reset && <label className="field"><span>Repita a nova senha</span><input type="password" minLength="8" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>}
+        {reset && <PasswordField label="Repita a nova senha" minLength={8} autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />}
         {register && <>
           <label className="field"><span>Receber código por</span><select name="verificationChannel" value={form.verificationChannel} onChange={update}><option value="EMAIL">E-mail</option><option value="SMS">Telefone (SMS/WhatsApp)</option></select></label>
           <p className="privacy-notice">Usaremos seus dados para criar a conta e enviar o código. Consulte a <a href="/privacidade" className="inline-link" target="_blank" rel="noopener">Política de Privacidade</a> e os <a href="/termos-de-uso" className="inline-link" target="_blank" rel="noopener">Termos de Uso</a>.</p>
