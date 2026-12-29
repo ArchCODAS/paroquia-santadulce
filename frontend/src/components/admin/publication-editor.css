@@ -23,7 +23,12 @@
 .publication-editor__back { padding-inline: 0; }
 .publication-editor__save-state { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--ds-muted); font-size: .8rem; }
 .publication-editor__header .button { min-height: 2.75rem; }
-.publication-editor__workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 21rem); gap: var(--editor-gap); align-items: start; }
+.publication-editor__workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; max-width: 54rem; }
+.publication-editor__basic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.publication-editor__simple-text { display: block; width: 100%; min-height: 17rem; margin-block: .5rem; font: 400 1.08rem/1.65 var(--ds-serif); resize: vertical; }
+.publication-editor__writing-content > small { display: block; color: var(--ds-muted); margin-block: .4rem; }
+.publication-editor__section > summary, .publication-editor__photos > summary { cursor: pointer; font-weight: 600; }
+.publication-editor__section[open] > div, .publication-editor__photos[open] > :not(summary) { margin-block-start: .65rem; }
 .publication-editor__writing { display: grid; min-width: 0; gap: 1.4rem; max-width: 51rem; justify-self: stretch; }
 .publication-editor__headline input, .publication-editor__deck input {
   padding: .4rem .15rem;
@@ -47,7 +52,7 @@
 .publication-media-editor img { display: block; grid-column: 1 / -1; width: 100%; height: auto; max-height: 17rem; object-fit: contain; background: var(--ds-paper); border: 1px solid var(--editor-rule); border-radius: 5px; }
 .publication-media-editor summary { cursor: pointer; margin-block-end: .4rem; }
 .publication-media-editor__upload { border: 1px dashed var(--editor-rule); padding: .6rem; border-radius: 5px; }
-.publication-editor__settings { min-width: 0; border-inline-start: 1px solid var(--editor-rule); padding-inline-start: 1rem; }
+.publication-editor__settings { min-width: 0; border-block-start: 1px solid var(--editor-rule); padding-block-start: .5rem; }
 .publication-editor__settings > summary { padding-block: .45rem; font: 680 1.05rem/1.35 var(--ds-sans); cursor: pointer; }
 .publication-editor__setting { display: grid; gap: .6rem; padding-block: .95rem; border-block-end: 1px solid var(--editor-rule); }
 .publication-editor__setting h3, .publication-editor__setting summary { font: 650 .9rem/1.4 var(--ds-sans); }
@@ -66,11 +71,12 @@
 
 @media (max-width: 1100px) {
   .publication-editor__workspace { grid-template-columns: minmax(0, 1fr); }
-  .publication-editor__settings { border-inline-start: 0; border-block-start: 1px solid var(--editor-rule); padding-inline-start: 0; grid-row: 1; }
+  .publication-editor__settings { grid-row: auto; }
 }
 
 @media (max-width: 640px) {
   .publication-editor__header { position: relative; inset-block-start: auto; }
   .publication-editor__header .button { padding-inline: .58rem; }
   .publication-editor__headline input { font-size: 1.75rem; }
+  .publication-editor__basic-fields { grid-template-columns: minmax(0, 1fr); }
 }

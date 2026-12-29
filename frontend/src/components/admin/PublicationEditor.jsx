@@ -70,9 +70,22 @@ function ProtectedPreview({ item, token }) {
   }} />;
 }
 
-function MediaFields({ image, setImage, token, authorized, busy, uploading, credit = true }) {
+function MediaFields({ image, setImage, token, authorized, setAuthorized, busy, uploading, credit = true }) {
   const [error, setError] = useState('');
+  const [pendingFile, setPendingFile] = useState(null);
+  const [pendingPreview, setPendingPreview] = useState('');
   const displayImage = useProtectedImages([image.url], token)(image.url);
+  useEffect(() => () => { if (pendingPreview) URL.revokeObjectURL(pendingPreview); }, [pendingPreview]);
+  const selectFile = (file) => {
+    if (!file || busy) return;
+    if (file.size > 4 * 1024 * 1024 || !/^image\/(jpeg|png|webp|avif)$/.test(file.type)) {
+      setError('Selecione JPEG, PNG, WebP ou AVIF de até 4 MB.');
+      return;
+    }
+    setError('');
+    setPendingFile(file);
+    setPendingPreview(URL.createObjectURL(file));
+  };
   const upload = async (file) => {
     if (!file || busy) return;
     if (file.size > 4 * 1024 * 1024 || !/^image\/(jpeg|png|webp|avif)$/.test(file.type)) {
@@ -90,15 +103,21 @@ function MediaFields({ image, setImage, token, authorized, busy, uploading, cred
       const media = await apiRequest(`/admin/publications/media?${params}`, { method: 'POST', body: file,
         headers: { ...authHeaders(token), 'Content-Type': file.type } });
       setImage({ ...image, url: media.url });
+      setPendingFile(null);
+      setPendingPreview('');
     } catch (failure) { setError(failure.message); }
     finally { uploading(false); }
   };
   return <div className="publication-editor__grid publication-media-editor">
-    {displayImage && <img src={displayImage} alt={image.alt || ''} width="640" height="360" />}
-    <TextField label="Texto alternativo" value={image.alt} onChange={(alt) => setImage({ ...image, alt })} required={Boolean(image.url)} maxLength={191} />
-    <TextField label="Legenda" value={image.caption} onChange={(caption) => setImage({ ...image, caption })} maxLength={240} />
-    {credit && <TextField label="Crédito da imagem" value={image.credit} onChange={(credit) => setImage({ ...image, credit })} maxLength={120} />}
-    <label className="field publication-media-editor__upload" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void upload(event.dataTransfer.files?.[0]); }}><span>{image.url ? 'Substituir imagem' : 'Enviar imagem'}</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void upload(file); }} disabled={busy} /></label>
+    {(pendingPreview || displayImage) && <img src={pendingPreview || displayImage} alt={image.alt || 'Prévia da foto selecionada'} width="640" height="360" />}
+    <TextField label="Descreva a foto" value={image.alt} onChange={(alt) => setImage({ ...image, alt })} required={Boolean(image.url)} maxLength={191} placeholder="Ex.: Celebração na igreja matriz" />
+    <label className="field publication-media-editor__upload" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files?.[0]); }}><span>Selecionar foto</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { selectFile(event.target.files?.[0]); event.target.value = ''; }} disabled={busy} /><small>JPEG, PNG, WebP ou AVIF até 4 MB.</small></label>
+    <label className="publication-editor__check"><input type="checkbox" checked={authorized} onChange={(event) => setAuthorized(event.target.checked)} disabled={busy} /> Confirmo que a foto pode ser divulgada pela paróquia.</label>
+    {pendingFile && <div className="publication-editor__actions"><button type="button" className="button button--primary" disabled={busy || !authorized || !image.alt.trim()} onClick={() => { void upload(pendingFile); }}>Enviar foto</button><button type="button" className="button button--ghost" disabled={busy} onClick={() => { setPendingFile(null); setPendingPreview(''); setError(''); }}>Cancelar seleção</button></div>}
+    <details><summary>Legenda e crédito (opcionais)</summary>
+      <TextField label="Legenda" value={image.caption} onChange={(caption) => setImage({ ...image, caption })} maxLength={240} />
+      {credit && <TextField label="Crédito da imagem" value={image.credit} onChange={(credit) => setImage({ ...image, credit })} maxLength={120} />}
+    </details>
     <details><summary>Usar endereço externo</summary><TextField label="Endereço da imagem" value={image.url} onChange={(url) => setImage({ ...image, url })} maxLength={2048} /></details>
     {image.url && <button type="button" className="button button--ghost publication-editor__remove" onClick={() => setImage({ ...imageFields })}>Remover imagem</button>}
     {error && <p className="alert alert--error" role="alert">{error}</p>}
@@ -149,7 +168,8 @@ export default function PublicationEditor({ item, token, categories, options, bu
   const [viewport, setViewport] = useState('desktop');
   const [review, setReview] = useState(false);
   const [coverOpen, setCoverOpen] = useState(Boolean(item?.coverUrl));
-  const [settingsOpen, setSettingsOpen] = useState(() => window.matchMedia('(min-width: 1101px)').matches);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [advancedContent, setAdvancedContent] = useState(() => Boolean(item?.content?.some(({ type }) => type !== 'paragraph')));
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftError, setDraftError] = useState('');
   const editedVersion = useRef(0);
@@ -174,6 +194,8 @@ export default function PublicationEditor({ item, token, categories, options, bu
     setBlocks(next);
   };
   const content = blocks.filter((block) => block.type === 'divider' || block.text?.trim() || block.url);
+  const simpleContent = blocks.every(({ type }) => type === 'paragraph');
+  const generatedSummary = content.map(({ text }) => text || '').join(' ').replace(/\s+/g, ' ').trim().slice(0, 500);
   const storedStatus = item?.storedStatus || item?.status;
   const payloadFor = (status, now = false) => {
     const publishAt = now ? null : fields.publishAt === toInput(item?.publishAt) ? item?.publishAt || null : toInstant(fields.publishAt);
@@ -185,11 +207,12 @@ export default function PublicationEditor({ item, token, categories, options, bu
     if (expiresAt && publishAt && Date.parse(expiresAt) <= Date.parse(publishAt)) {
       return { error: 'A expiração deve ocorrer depois da publicação.' };
     }
-    if (['PUBLISHED', 'SCHEDULED'].includes(status) && (!fields.summary.trim() || !content.some(({ type }) => type !== 'divider'))) return { error: 'Adicione o resumo e o conteúdo completo da publicação.' };
+    const summary = fields.summary.trim() || generatedSummary;
+    if (['PUBLISHED', 'SCHEDULED'].includes(status) && (!summary || !content.some(({ type }) => type !== 'divider'))) return { error: 'Escreva o texto da publicação antes de publicar.' };
     const photos = [fields.coverUrl, ...fields.gallery.map(({ url }) => url), ...content.filter(({ type }) => type === 'image').map(({ url }) => url)].filter(Boolean);
     if (photos.some((url) => !allowedImage(url))) return { error: 'Use endereços HTTPS ou envie a imagem pelo formulário.' };
     const gallery = fields.gallery.filter(({ url }) => url);
-    return { data: { ...fields, status, content, gallery, publishAt, expiresAt, categoryId: fields.categoryId || null, communityId: fields.communityId || null, eventId: fields.eventId || null } };
+    return { data: { ...fields, summary, status, content, gallery, publishAt, expiresAt, categoryId: fields.categoryId || null, communityId: fields.communityId || null, eventId: fields.eventId || null } };
   };
 
   const saveAutomatically = useEffectEvent(async () => {
@@ -242,7 +265,7 @@ export default function PublicationEditor({ item, token, categories, options, bu
   const statusOptions = storedStatus === 'ARCHIVED'
     ? ['ARCHIVED', 'DRAFT'] : ['DRAFT', 'PUBLISHED', 'SCHEDULED', 'UNPUBLISHED', 'ARCHIVED'].filter((status) => status !== 'DRAFT' || !['PUBLISHED', 'SCHEDULED'].includes(storedStatus));
   const categoryItems = categories.filter((category) => !(category.archived || category.archivedAt) || category.id === fields.categoryId).map(({ id, name }) => [id, name]);
-  const media = { token, authorized: fields.mediaAuthorized, uploading: setUploading, busy: busy || uploading };
+  const media = { token, authorized: fields.mediaAuthorized, setAuthorized: (value) => set('mediaAuthorized', value), uploading: setUploading, busy: busy || uploading };
   const cover = { url: fields.coverUrl, alt: fields.coverAlt, caption: fields.coverCaption, credit: fields.coverCredit };
 
   const disabled = busy || uploading || savingDraft;
@@ -256,7 +279,7 @@ export default function PublicationEditor({ item, token, categories, options, bu
     setSettingsOpen(true);
     requestAnimationFrame(() => settings.current?.querySelector('input[type="datetime-local"]')?.focus());
   };
-  const previewItem = { ...fields, content, publishAt: toInstant(fields.publishAt),
+  const previewItem = { ...fields, summary: fields.summary || generatedSummary, content, publishAt: toInstant(fields.publishAt),
     category: categories.find(({ id }) => id === fields.categoryId), community: options.communities.find(({ id }) => id === fields.communityId),
     event: options.events.find(({ id }) => id === fields.eventId) };
 
@@ -293,31 +316,40 @@ export default function PublicationEditor({ item, token, categories, options, bu
         <div className="publication-editor__workspace">
           <div className="publication-editor__writing">
             <TextField label="Título" className="publication-editor__headline" placeholder="Escreva o título da publicação" value={fields.title} onChange={(value) => set('title', value)} required maxLength={160} />
-            <TextField label="Subtítulo" className="publication-editor__deck" placeholder="Subtítulo opcional" value={fields.subtitle} onChange={(value) => set('subtitle', value)} maxLength={240} />
+            <div className="publication-editor__basic-fields">
+              <PublicationSelect label="Tipo" value={fields.type} onChange={(value) => set('type', value)} items={Object.entries(publicationTypes)} />
+              <PublicationSelect label="Categoria" value={fields.categoryId} onChange={(value) => set('categoryId', value)} items={categoryItems} blank="Selecione uma categoria" />
+            </div>
             <section className="publication-editor__photos" aria-labelledby="publication-images-title">
               <h3 id="publication-images-title">Imagem de capa</h3>
               {!coverOpen && <button type="button" className="button button--ghost" onClick={() => setCoverOpen(true)}>Adicionar imagem de capa</button>}
-              {(coverOpen || fields.gallery.length > 0 || blocks.some(({ type }) => type === 'image')) && <label className="publication-editor__check"><input type="checkbox" checked={fields.mediaAuthorized} onChange={(event) => set('mediaAuthorized', event.target.checked)} /> Confirmo que as imagens podem ser divulgadas pela paróquia.</label>}
               {coverOpen && <MediaFields {...media} image={cover} setImage={({ url, alt, caption, credit }) => {
                 touch();
                 setFields((previous) => ({ ...previous, coverUrl: url, coverAlt: alt, coverCaption: caption, coverCredit: credit }));
               }} />}
             </section>
             <fieldset className="publication-editor__writing-content">
-              <legend>Conteúdo</legend>
+              <legend>Texto da publicação</legend>
+              {!advancedContent && simpleContent ? <>
+                <textarea className="publication-editor__simple-text" aria-label="Texto da publicação" rows={12} maxLength={8000} placeholder="Escreva a notícia ou o aviso aqui…" value={blocks.map(({ text }) => text || '').join('\n\n')} onChange={(event) => setBlocks(event.target.value.split(/\n\s*\n/).map((text) => ({ type: 'paragraph', text })))} />
+                <small>Use uma linha em branco para separar os parágrafos.</small>
+                <button type="button" className="admin-row-button" onClick={() => setAdvancedContent(true)}>Formatação avançada</button>
+              </> : <>
               <div className="publication-editor__actions">
                 <button type="button" className="admin-row-button" disabled={!history.before.length} onClick={() => stepHistory(true)}>Desfazer</button>
                 <button type="button" className="admin-row-button" disabled={!history.after.length} onClick={() => stepHistory(false)}>Refazer</button>
               </div>
               {blocks.map((block, index) => <ContentBlock key={index} block={block} index={index} update={(value) => setBlock(index, value)} move={(offset) => moveBlock(index, offset)} remove={() => setBlocks(blocks.filter((_, position) => index !== position))} media={{ ...media, last: index === blocks.length - 1 }} />)}
               <button type="button" className="button button--ghost" disabled={blocks.length >= 60} onClick={() => setBlocks([...blocks, { type: 'paragraph', text: '' }])}>Adicionar bloco</button>
+              {simpleContent && <button type="button" className="admin-row-button" onClick={() => setAdvancedContent(false)}>Voltar ao texto simples</button>}
+              </>}
             </fieldset>
-            <div className="field publication-editor__summary"><label htmlFor="publication-summary">Resumo</label>
+            <details className="publication-editor__section"><summary>Resumo personalizado (opcional)</summary><div className="field publication-editor__summary"><label htmlFor="publication-summary">Resumo</label>
               <textarea id="publication-summary" rows="3" maxLength={500} value={fields.summary} onChange={(event) => set('summary', event.target.value)} aria-describedby="publication-summary-help" />
-              <small id="publication-summary-help">Aparece na listagem e nos resultados de busca.</small>
-            </div>
-            <section className="publication-editor__photos" aria-labelledby="publication-gallery-title">
-              <h3 id="publication-gallery-title">Galeria</h3>
+              <small id="publication-summary-help">Se ficar vazio, será usado o início do texto.</small>
+            </div></details>
+            <details className="publication-editor__photos" open={fields.gallery.length > 0}>
+              <summary id="publication-gallery-title">Mais fotos (opcional)</summary>
               {fields.gallery.map((image, index) => <details className="publication-editor__section" key={index} open={!image.url}>
                 <summary>{image.alt || ('Imagem ' + (index + 1))}</summary>
                 <MediaFields {...media} image={image} setImage={(next) => set('gallery', fields.gallery.map((entry, position) => index === position ? next : entry))} />
@@ -332,7 +364,7 @@ export default function PublicationEditor({ item, token, categories, options, bu
                 </div>
               </details>)}
               <button type="button" className="button button--ghost" disabled={fields.gallery.length >= 12} onClick={() => set('gallery', [...fields.gallery, { ...imageFields }])}>Adicionar à galeria</button>
-            </section>
+            </details>
           </div>
           <details className="publication-editor__settings" ref={settings} open={settingsOpen} onToggle={(event) => setSettingsOpen(event.currentTarget.open)}>
             <summary>Configurações</summary>
@@ -344,9 +376,8 @@ export default function PublicationEditor({ item, token, categories, options, bu
             </div>
             <div className="publication-editor__setting">
               <h3>Classificação</h3>
-              <PublicationSelect label="Tipo de publicação" value={fields.type} onChange={(value) => set('type', value)} items={Object.entries(publicationTypes)} />
               {fields.type === 'NOTICE' && <PublicationSelect label="Importância do aviso" value={fields.importance} onChange={(value) => set('importance', value)} items={Object.entries(importance)} />}
-              <PublicationSelect label="Categoria" value={fields.categoryId} onChange={(value) => set('categoryId', value)} items={categoryItems} blank="Sem categoria" />
+              <TextField label="Subtítulo (opcional)" value={fields.subtitle} onChange={(value) => set('subtitle', value)} maxLength={240} />
               <TextField label="Autor institucional" value={fields.authorName} onChange={(value) => set('authorName', value)} maxLength={120} />
             </div>
             <details className="publication-editor__setting">

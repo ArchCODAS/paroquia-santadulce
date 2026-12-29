@@ -4,6 +4,7 @@ import TitheForm from './components/TitheForm';
 import PortalAuth from './components/PortalAuth';
 import MonthlyAgenda from './components/MonthlyAgenda';
 import Communities from './components/Communities';
+import ParishClergy from './components/ParishClergy';
 import Icon from './components/ui/Icon';
 import ParishMark from './components/ui/ParishMark';
 import LegalPages from './components/LegalPages';
@@ -20,8 +21,8 @@ const Publications = lazy(() => import('./components/Publications'));
 const PublicationTeasers = lazy(() => import('./components/Publications').then(({ PublicationTeasers }) => ({ default: PublicationTeasers })));
 const SESSION_KEY = 'paroquia_session';
 const COOKIE_KEY = 'paroquia_cookie_choice';
-const viewPaths = { site: '/', communities: '/comunidades', agenda: '/agenda', liturgy: '/liturgia-diaria', publications: '/noticias', member: '/fiel', admin: '/secretaria', privacy: '/privacidade', terms: '/termos-de-uso', refund: '/contribuicoes-e-reembolsos', cookies: '/cookies' };
-const viewTitles = { communities: 'Comunidades', agenda: 'Agenda mensal', publications: 'Notícias e avisos', member: 'Portal do fiel', admin: 'Secretaria', privacy: 'Política de Privacidade', terms: 'Termos de Uso', refund: 'Contribuições e Reembolsos', cookies: 'Cookies', notFound: 'Página não encontrada' };
+const viewPaths = { site: '/', clergy: '/paroquia/clero', communities: '/comunidades', agenda: '/agenda', liturgy: '/liturgia-diaria', publications: '/noticias', member: '/fiel', admin: '/secretaria', privacy: '/privacidade', terms: '/termos-de-uso', refund: '/contribuicoes-e-reembolsos', cookies: '/cookies' };
+const viewTitles = { clergy: 'Pároco e diácono', communities: 'Comunidades', agenda: 'Agenda mensal', publications: 'Notícias e avisos', member: 'Portal do fiel', admin: 'Secretaria', privacy: 'Política de Privacidade', terms: 'Termos de Uso', refund: 'Contribuições e Reembolsos', cookies: 'Cookies', notFound: 'Página não encontrada' };
 const isStaff = (role) => role === 'ADMIN' || role === 'SECRETARY';
 
 function viewFromLocation() {
@@ -290,7 +291,7 @@ export default function App() {
   const isPublications = view === 'publications' || view === 'publication';
   const isCommunities = view === 'communities' || view === 'community';
   const notFound = view === 'notFound';
-  const mainId = isHome ? 'main-content' : isAgenda ? 'agenda-main' : isLiturgy ? 'liturgy-main' : isPublications ? 'publications-main' : isCommunities ? 'communities-main' : notFound ? 'not-found-main' : 'legal-main';
+  const mainId = isHome ? 'main-content' : view === 'clergy' ? 'clergy-main' : isAgenda ? 'agenda-main' : isLiturgy ? 'liturgy-main' : isPublications ? 'publications-main' : isCommunities ? 'communities-main' : notFound ? 'not-found-main' : 'legal-main';
 
   return <div className="site-page public-site">
     <a className="skip-link" href={`#${mainId}`}>Pular para o conteúdo</a>
@@ -305,6 +306,7 @@ export default function App() {
         <button ref={menuButtonRef} className="menu-button" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="site-nav" onClick={() => setMenuOpen((open) => !open)}><Icon name={menuOpen ? 'x' : 'menu'} size={19} /><span>Menu</span></button>
         <nav id="site-nav" className={`site-nav ${menuOpen ? 'site-nav--open' : ''}`} aria-label="Navegação principal">
           <a href={isHome ? '#comunidade' : '/#comunidade'} onClick={closeMenu}>A paróquia</a>
+          <RouteLink to="clergy" navigate={setView} onNavigate={closeMenu} aria-current={view === 'clergy' ? 'page' : undefined}>Párocos</RouteLink>
           <RouteLink to="communities" navigate={setView} onNavigate={closeMenu} aria-current={isCommunities ? 'page' : undefined}>Comunidades</RouteLink>
           <RouteLink to="agenda" navigate={setView} onNavigate={closeMenu} aria-current={isAgenda ? 'page' : undefined}>Agenda do mês</RouteLink>
           <RouteLink to="liturgy" navigate={setView} onNavigate={closeMenu} aria-current={isLiturgy ? 'page' : undefined}>Liturgia Diária</RouteLink>
@@ -380,6 +382,7 @@ export default function App() {
     </main>}
 
     {isAgenda && <main id={mainId} tabIndex="-1"><MonthlyAgenda onBack={() => setView('site')} /></main>}
+    {view === 'clergy' && <ParishClergy mainId={mainId} />}
     {isLiturgy && <main id={mainId} tabIndex="-1">
       <Suspense fallback={<p className="shell" role="status">Carregando a Liturgia Diária…</p>}><Liturgy /></Suspense>
     </main>}
@@ -395,7 +398,7 @@ export default function App() {
         <RouteLink className="button button--primary" to="site" navigate={setView}>Voltar ao início <Icon name="arrowRight" size={17} /></RouteLink>
       </div>
     </main>}
-    {!isHome && !isAgenda && !isLiturgy && !isPublications && !isCommunities && !notFound && <LegalPages page={view} onBack={() => setView('site')} />}
+    {!isHome && view !== 'clergy' && !isAgenda && !isLiturgy && !isPublications && !isCommunities && !notFound && <LegalPages page={view} onBack={() => setView('site')} />}
     <SiteFooter navigate={setView} onCookieSettings={() => changeCookieChoice(null)} />
     {!cookieChoice && <CookieBanner onChoice={changeCookieChoice} navigate={setView} />}
   </div>;
@@ -415,6 +418,7 @@ function SiteFooter({ navigate, onCookieSettings }) {
       <nav className="public-footer-shortcuts" aria-label="Atalhos do site">
         <h2>Acesso rápido</h2>
         <RouteLink to="agenda" navigate={navigate}>Agenda paroquial</RouteLink>
+        <RouteLink to="clergy" navigate={navigate}>Párocos</RouteLink>
         <RouteLink to="communities" navigate={navigate}>Comunidades</RouteLink>
         <RouteLink to="liturgy" navigate={navigate}>Liturgia Diária</RouteLink>
         <RouteLink to="publications" navigate={navigate}>Notícias e avisos</RouteLink>

@@ -10,6 +10,7 @@ import { publicPublicationWhere } from '../services/publications.js';
 const name = 'Paróquia Santa Dulce dos Pobres';
 const publicPages = new Map([
   ['/', ['', 'Informações, comunidades e programação da Paróquia Santa Dulce dos Pobres.']],
+  ['/paroquia/clero', ['Pároco e diácono', 'Conheça os ministros da Paróquia Santa Dulce dos Pobres.']],
   ['/comunidades', ['Comunidades', 'Conheça as igrejas e capelas da paróquia e acompanhe suas celebrações.']],
   ['/agenda', ['Agenda paroquial', 'Consulte a programação mensal de missas e outros eventos da paróquia.']],
   ['/liturgia-diaria', ['Liturgia Diária', 'Consulte o calendário litúrgico, as referências da Santa Missa e a fonte oficial dos textos.']],

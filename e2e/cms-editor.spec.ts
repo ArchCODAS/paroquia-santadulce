@@ -58,7 +58,7 @@ test('edição de rascunho é salva automaticamente com controle de revisão', a
   const initial = await created.json();
   const endpoint = `${api}/api/admin/publications/${initial.id}`;
   await page.goto(`${listPath}/${initial.id}/editar`);
-  const body = page.getByLabel('Conteúdo do bloco 1');
+  const body = page.getByLabel('Texto da publicação');
   await expect(body).toHaveValue('Primeira versão de teste.');
   await body.fill('Versão salva sem clicar no botão.');
   await expect.poll(async () => {
@@ -100,12 +100,12 @@ test('rota dedicada preserva edição, permite prévia mobile e protege alteraç
   await screenshot(page, 'cms-editor-novo');
 
   await page.getByLabel('Título', { exact: true }).fill(`${tag} Prévia`);
-  await page.getByLabel('Conteúdo do bloco 1').fill('Texto editorial para ler em diferentes larguras.');
+  await page.getByLabel('Texto da publicação').fill('Texto editorial para ler em diferentes larguras.');
   await page.getByText('SEO e URL', { exact: true }).click();
   await expect(page.getByLabel('Slug', { exact: true })).toHaveValue(new RegExp('^e2e-cms-\\d+-previa$'));
   await screenshot(page, 'cms-editor-configuracoes');
   await page.getByRole('button', { name: 'Adicionar imagem de capa' }).click();
-  await page.getByLabel('Texto alternativo').fill('Capa fictícia de teste');
+  await page.getByLabel('Descreva a foto').fill('Capa fictícia de teste');
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 160;
@@ -116,11 +116,11 @@ test('rota dedicada preserva edição, permite prévia mobile e protege alteraç
     return canvas.toDataURL('image/png').split(',')[1];
   });
   const file = { name: 'capa-teste.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
-  await page.getByLabel('Enviar imagem').setInputFiles(file);
-  await expect(page.getByRole('alert')).toContainText('confirme a autorização');
-  await page.getByLabel('Confirmo que as imagens podem ser divulgadas pela paróquia.').check();
+  await page.getByLabel('Selecionar foto').setInputFiles(file);
+  await expect(page.getByRole('button', { name: 'Enviar foto' })).toBeDisabled();
+  await page.getByLabel('Confirmo que a foto pode ser divulgada pela paróquia.').check();
   const uploadResponse = page.waitForResponse((response) => response.url().includes('/api/admin/publications/media?') && response.status() === 201);
-  await page.getByLabel('Enviar imagem').setInputFiles(file);
+  await page.getByRole('button', { name: 'Enviar foto' }).click();
   const image = await (await uploadResponse).json();
   expect((await request.get(`${api}${image.url}`)).status()).toBe(404);
   await expect(page.getByRole('img', { name: 'Capa fictícia de teste' })).toBeVisible();
