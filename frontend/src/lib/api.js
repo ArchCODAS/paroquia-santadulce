@@ -1,10 +1,10 @@
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 export async function apiRequest(path, options = {}) {
-  const { suppressSessionExpired = false, ...requestOptions } = options;
+  const { suppressSessionExpired = false, timeoutMs = 15000, ...requestOptions } = options;
   const headers = new Headers(requestOptions.headers);
   headers.set('Accept', 'application/json');
-  const timeout = AbortSignal.timeout(15_000);
+  const timeout = AbortSignal.timeout(timeoutMs);
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {

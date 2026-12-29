@@ -15,7 +15,8 @@ const invalidRevision = { error: 'Revisão de evento inválida.' };
 const eventFields = ['startsAt', 'title', 'celebrant', 'notes', 'published', 'kind', 'communityId', 'externalName', 'externalAddress', 'cancelled', 'acceptsIntentions', 'intentionsDeadline', 'intentionLimit', 'intentionsAutoConfirm'];
 const eventDetails = ({ title, startsAt, published, communityId, kind, cancelled }) => ({ title, startsAt: startsAt.toISOString(), published, communityId, kind, cancelled });
 const include = { community: { select: communityLocation } };
-const serializable = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+// TiDB supports repeatable read, but does not support serializable isolation.
+const agendaTransaction = { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead };
 
 async function eventData(source, previous, tx) {
   const base = agendaData(source);
@@ -82,7 +83,7 @@ async function saveEvent(req, res, next) {
       }
       await writeAudit(req, id ? 'AGENDA_UPDATED' : 'AGENDA_CREATED', 'AgendaEvent', event.id, eventDetails(event), tx);
       return { status: id ? 200 : 201, body: { event } };
-    }, serializable);
+    }, agendaTransaction);
     return res.status(result.status).json(result.body);
   } catch (error) {
     if (error.code === 'P2025') return expected ? res.status(409).json(staleRevision) : res.status(404).json(missingEvent);
@@ -106,7 +107,7 @@ router.delete('/admin/agenda/:id', ...staffOnly, async (req, res, next) => {
       const removed = await tx.agendaEvent.delete({ where: { id, ...(expected ? { updatedAt: expected } : {}) } });
       await writeAudit(req, 'AGENDA_DELETED', 'AgendaEvent', removed.id, eventDetails(removed), tx);
       return { status: 200, body: { message: 'Evento removido.' } };
-    }, serializable);
+    }, agendaTransaction);
     return res.status(result.status).json(result.body);
   } catch (error) {
     if (error.code === 'P2025') return expected ? res.status(409).json(staleRevision) : res.status(404).json(missingEvent);

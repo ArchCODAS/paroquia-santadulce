@@ -32,3 +32,35 @@ test('intenções de missa: isolamento, disponibilidade, histórico e fluxo admi
   const own = await request('/member/mass-intentions', { token }); assert.equal(own.body[0].status, 'CONFIRMED');
   const impossible = await request(`/member/mass-intentions/${created.body.intent.id}/cancel`, { method: 'PATCH', token }); assert.equal(impossible.status, 409);
 });
+
+test('intenção sem descrição pode ser registrada', options, async (t) => {
+  const { app } = await import('../server.js');
+  const { prisma } = await import('../src/db.js');
+  const { createToken } = await import('../src/middleware/auth.js');
+  const suffix = randomUUID();
+  const user = await prisma.user.create({ data: { nome: 'Fiel de teste', email: `${suffix}@example.test`, senha: await bcrypt.hash('teste-local', 4), role: Role.MEMBER, emailVerifiedAt: new Date() } });
+  const member = await prisma.member.create({ data: { nome: user.nome, email: user.email, telefone: '11999999999', userId: user.id } });
+  const category = await prisma.intentCategory.create({ data: { name: 'Teste local', slug: `teste-${suffix}` } });
+  const event = await prisma.agendaEvent.create({ data: { title: 'Missa de teste', celebrant: 'A confirmar', startsAt: new Date(Date.now() + 86400000), published: true, kind: 'MASS', acceptsIntentions: true } });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    await prisma.notification.deleteMany({ where: { userId: user.id } });
+    const intents = await prisma.massIntent.findMany({ where: { requesterId: user.id }, select: { id: true } });
+    await prisma.massIntentHistory.deleteMany({ where: { intentId: { in: intents.map((item) => item.id) } } });
+    await prisma.massIntent.deleteMany({ where: { requesterId: user.id } });
+    await prisma.agendaEvent.delete({ where: { id: event.id } });
+    await prisma.intentCategory.delete({ where: { id: category.id } });
+    await prisma.member.delete({ where: { id: member.id } });
+    await prisma.user.delete({ where: { id: user.id } });
+    await server.close();
+    await prisma.$disconnect();
+  });
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/member/mass-intentions`, {
+    method: 'POST', headers: { Authorization: `Bearer ${createToken(user)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ categoryId: category.id, eventId: event.id, personNames: 'Maria de teste', description: '' }),
+  });
+  const body = await response.json();
+  assert.equal(response.status, 201, JSON.stringify(body));
+  assert.equal(body.intent.description, null);
+});

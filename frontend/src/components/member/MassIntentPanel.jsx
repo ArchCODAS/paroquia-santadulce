@@ -33,7 +33,7 @@ export default function MassIntentPanel({ token, user, onOpenRequests, onCreated
     event.preventDefault(); if (saving) return;
     setSaving(true); setError(''); setNotice('');
     try {
-      await apiRequest('/member/mass-intentions', { method: 'POST', headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      await apiRequest('/member/mass-intentions', { method: 'POST', timeoutMs: 35000, headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       setForm((current) => ({ ...current, eventId: '', personNames: '', description: '', observations: '' }));
       setNotice('Sua solicitação foi registrada. A secretaria fará a análise da celebração.');
       onCreated?.();
@@ -50,7 +50,7 @@ export default function MassIntentPanel({ token, user, onOpenRequests, onCreated
       <label className="field"><span>Comunidade da celebração</span><select value={communityId} onChange={(event) => { setCommunityId(event.target.value); setForm((current) => ({ ...current, eventId: '' })); }} disabled={loading || saving}><option value="">Todas as comunidades</option>{options.communities.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
       <label className="field"><span>Data e horário da celebração</span><select name="eventId" value={form.eventId} onChange={update} required disabled={loading || saving}><option value="" disabled>Selecione uma celebração disponível</option>{events.map((item) => <option value={item.id} key={item.id}>{localDateTime(item.startsAt)} — {item.title}{item.community?.name ? ` · ${item.community.name}` : ''}</option>)}</select>{!loading && !events.length && <small className="field-help">Não há celebrações disponíveis para novas intenções neste filtro.</small>}</label>
       <label className="field"><span>Pessoa ou pessoas da intenção</span><input name="personNames" minLength="2" maxLength="500" required value={form.personNames} onChange={update} placeholder="Ex.: Maria da Silva e família" disabled={saving} /></label>
-      <label className="field"><span>Descrição da intenção</span><textarea name="description" minLength="3" maxLength="4000" rows="4" required value={form.description} onChange={update} disabled={saving} placeholder="Descreva brevemente a intenção que será apresentada na celebração." /></label>
+      <label className="field"><span>Descrição da intenção <small>(opcional)</small></span><textarea name="description" maxLength="4000" rows="4" value={form.description} onChange={update} disabled={saving} placeholder="Se desejar, acrescente detalhes sobre a intenção." /></label>
       <label className="field"><span>Observações adicionais <small>(opcional)</small></span><textarea name="observations" maxLength="1000" rows="3" value={form.observations} onChange={update} disabled={saving} /></label>
       <button className="button button--primary" disabled={saving || loading || !events.length || !options.categories.length}>{saving ? 'Enviando…' : 'Solicitar intenção'}</button>
     </form>

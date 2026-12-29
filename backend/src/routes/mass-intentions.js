@@ -95,7 +95,7 @@ router.post('/member/mass-intentions', ...memberOnly, async (req, res, next) => 
   const personNames = clean(req.body.personNames, 500);
   const description = clean(req.body.description, 4000);
   const observations = clean(req.body.observations, 1000);
-  if (!validId(categoryId) || !validId(eventId) || personNames.length < 2 || !description || description.length > 4000 || observations.length > 1000) return res.status(400).json({ error: 'Informe categoria, celebração, nomes e descrição válidos.' });
+  if (!validId(categoryId) || !validId(eventId) || personNames.length < 2 || description.length > 4000 || observations.length > 1000) return res.status(400).json({ error: 'Informe categoria, celebração e nomes válidos.' });
   try {
     const result = await prisma.$transaction(async (tx) => {
       const [category, event, count, requesterMember] = await Promise.all([
@@ -109,16 +109,19 @@ router.post('/member/mass-intentions', ...memberOnly, async (req, res, next) => 
       if (availability) return { error: { status: 409, message: availability } };
       const status = event.intentionsAutoConfirm ? MassIntentStatus.CONFIRMED : MassIntentStatus.PENDING;
       const item = await tx.massIntent.create({ data: {
-        protocol: protocol(), requesterId: req.user.id, requesterCommunityId: requesterMember?.communityId || null, celebrationCommunityId: event.communityId, eventId, categoryId, status, personNames, description, observations,
+        protocol: protocol(), requesterId: req.user.id, requesterCommunityId: requesterMember?.communityId || null, celebrationCommunityId: event.communityId, eventId, categoryId, status, personNames, description: description || null, observations,
         history: { create: { toStatus: status, note: 'Solicitação criada pelo portal do fiel.' } },
       }, select: memberIntentSelect });
       await notify(tx, req.user.id, item.id, 'MASS_INTENT_CREATED', status === MassIntentStatus.CONFIRMED ? 'Sua intenção foi confirmada automaticamente.' : 'Sua intenção foi recebida e aguarda análise da secretaria.');
       await writeAudit(req, 'MASS_INTENT_CREATED', 'MassIntent', item.id, { protocol: item.protocol, eventId, categoryId }, tx);
       return { item };
-    });
+    }, { maxWait: 10000, timeout: 20000 });
     if (result.error) return res.status(result.error.status).json({ error: result.error.message });
     return res.status(201).json({ intent: serialized(result.item) });
-  } catch (error) { return next(error); }
+  } catch (error) {
+    if (error.code === 'P2028') return res.status(503).json({ error: 'O banco demorou para concluir a solicitação. Consulte suas intenções antes de tentar novamente.' });
+    return next(error);
+  }
 });
 
 router.patch('/member/mass-intentions/:id/cancel', ...memberOnly, async (req, res, next) => {
@@ -148,7 +151,7 @@ router.post('/admin/mass-intentions', ...staffOnly, async (req, res, next) => {
   const description = clean(req.body.description, 4000);
   const observations = clean(req.body.observations, 1000);
   const status = req.body.status || MassIntentStatus.CONFIRMED;
-  if ((!validId(requesterId) && !validEmail(requesterEmail)) || !validId(categoryId) || !validId(eventId) || !statuses.has(status) || personNames.length < 2 || !description) return res.status(400).json({ error: 'Informe fiel, categoria, celebração, nomes e descrição válidos.' });
+  if ((!validId(requesterId) && !validEmail(requesterEmail)) || !validId(categoryId) || !validId(eventId) || !statuses.has(status) || personNames.length < 2) return res.status(400).json({ error: 'Informe fiel, categoria, celebração e nomes válidos.' });
   try {
     const result = await prisma.$transaction(async (tx) => {
       const requester = await tx.user.findFirst({ where: requesterId ? { id: requesterId, role: Role.MEMBER } : { email: requesterEmail, role: Role.MEMBER }, select: { id: true, member: { select: { communityId: true } } } });

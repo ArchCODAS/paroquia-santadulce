@@ -93,3 +93,27 @@
   .agenda-public-filters { grid-template-columns: minmax(0, 1fr); }
 }
 .public-agenda__event[id] { scroll-margin-block-start: 6rem; }
+
+.public-site .public-agenda__event dl > div:has(.public-agenda__place-detail) { margin-block: .2rem; }
+.public-site .public-agenda__event dd.public-agenda__place-detail { display: block; margin: .15rem 0 0; }
+.public-site .public-agenda__event dl .agenda-event-place { display: grid; gap: .2rem; justify-items: start; }
+.agenda-event-place > span { line-height: 1.5; }
+.agenda-view-toggle { display: inline-flex; gap: .2rem; padding: .22rem; border: 1px solid var(--public-line); border-radius: 7px; margin-block: .3rem 1rem; }
+.agenda-view-toggle button { border: 0; border-radius: 4px; padding: .5rem .85rem; background: transparent; color: var(--public-petrol); cursor: pointer; font: inherit; font-weight: 650; }
+.agenda-view-toggle button[aria-pressed="true"] { background: var(--public-petrol); color: white; }
+.agenda-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.agenda-calendar__weekday { color: var(--public-muted); font-size: .8rem; text-align: center; padding: .4rem 0; }
+.agenda-calendar__day, .agenda-calendar__blank { min-height: 4.2rem; border: 1px solid var(--public-line); border-radius: 4px; }
+.agenda-calendar__blank { border-color: transparent; }
+.agenda-calendar__day { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .45rem; background: transparent; color: var(--public-petrol); cursor: pointer; font: inherit; }
+.agenda-calendar__day[aria-current="date"] strong { text-decoration: underline; text-underline-offset: .2em; }
+.agenda-calendar__day[aria-pressed="true"] { background: #e8f0eb; border-color: #52766d; }
+.agenda-calendar__day:focus-visible, .agenda-view-toggle button:focus-visible { outline: 2px solid #22666b; outline-offset: 2px; z-index: 1; }
+.agenda-calendar__count { font-size: .72rem; line-height: 1.3; }
+.agenda-calendar__selection-title { margin-block: 1.3rem .65rem; font-family: var(--serif); color: var(--public-deep); font-size: 1.35rem; }
+@media (max-width: 600px) {
+  .agenda-calendar__day, .agenda-calendar__blank { min-height: 3rem; }
+  .agenda-calendar__day { padding: .25rem; align-items: center; }
+  .agenda-calendar__count { font-size: 0; }
+  .agenda-calendar__count::after { content: attr(data-count); font-size: .7rem; }
+}

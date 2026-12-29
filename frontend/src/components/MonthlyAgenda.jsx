@@ -4,6 +4,7 @@ import { dateTimeInput, parishTimeZone } from '../lib/format';
 import { communityPath, directions, eventKinds, placeAddress } from '../lib/communities';
 import { bahiaDateKey } from '../lib/liturgical-date';
 import LiturgyEventLink from './LiturgyEventLink';
+import AgendaCalendar from './AgendaCalendar';
 import Icon from './ui/Icon';
 import './agenda-refinement.css';
 
@@ -20,6 +21,12 @@ const routeFilters = () => {
   const slug = params.get('community');
   const kind = params.get('kind');
   return { community: slug?.length <= 100 && /^[a-z\d]+(?:-[a-z\d]+)*$/.test(slug) ? slug : '', kind: Object.hasOwn(eventKinds, kind) ? kind : '' };
+};
+const routeView = () => new URLSearchParams(window.location.search).get('view') === 'calendar' ? 'calendar' : 'list';
+const routeDay = () => {
+  const day = new URLSearchParams(window.location.search).get('day');
+  return /^\d{4}-\d{2}-\d{2}$/.test(day || '') && Number.isFinite(Date.parse(`${day}T00:00:00Z`))
+    && new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day ? day : '';
 };
 
 function EventPlace({ location }) {
@@ -41,6 +48,8 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
   const [communities, setCommunities] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
   const [now, setNow] = useState(Date.now);
+  const [view, setView] = useState(() => compact ? 'list' : routeView());
+  const [selectedDay, setSelectedDay] = useState(() => compact ? '' : routeDay());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,6 +86,8 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
     const restoreMonth = () => {
       const previousMonth = monthFromLocation();
       const previousFilters = routeFilters();
+      setView(routeView());
+      setSelectedDay(routeDay());
       if (previousMonth !== month || previousFilters.community !== filters.community || previousFilters.kind !== filters.kind) {
         setStatus('loading');
         setMonth(previousMonth);
@@ -130,9 +141,14 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
   const ScheduleHeading = compact ? 'h3' : 'h2';
   const monthDate = new Date(`${month}-01T00:00:00Z`);
   const monthTitle = titleCase(monthFormatter.format(monthDate));
+  const calendarDay = selectedDay.startsWith(month + '-') ? selectedDay
+    : (bahiaDateKey(now).startsWith(month + '-') ? bahiaDateKey(now) : days[0]?.[0] || month + '-01');
+  const calendarDays = days.filter(([day]) => day === calendarDay);
   const updateQuery = (nextMonth, nextFilters) => {
     const params = new URLSearchParams({ month: nextMonth, ...Object.fromEntries(Object.entries(nextFilters).filter(([, value]) => value)) });
+    if (view === 'calendar') params.set('view', 'calendar');
     window.history.pushState(null, '', `?${params}`);
+    setSelectedDay('');
     setStatus('loading');
     setMonth(nextMonth);
     setFilters(nextFilters);
@@ -143,6 +159,20 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
     updateQuery(nextMonth, filters);
   };
   const retry = () => { setStatus('loading'); setRetryCount((current) => current + 1); };
+  const changeView = (nextView) => {
+    const params = new URLSearchParams(window.location.search);
+    if (nextView === 'calendar') params.set('view', 'calendar');
+    else { params.delete('view'); params.delete('day'); }
+    window.history.pushState(null, '', `?${params}`);
+    setView(nextView);
+  };
+  const selectDay = (day) => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('view', 'calendar');
+    params.set('day', day);
+    window.history.pushState(null, '', `?${params}`);
+    setSelectedDay(day);
+  };
 
   return <section id="agenda-mensal" aria-labelledby="agenda-title" className={`public-agenda${compact ? ' public-agenda--preview' : ''}`}>
     <div className="shell public-agenda__layout">
@@ -173,6 +203,10 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
           </select></label>
           {communities?.error && <p role="status">Lista de comunidades indisponível. <button type="button" className="inline-link" onClick={retry}>Tentar novamente</button></p>}
         </div>}
+        {!compact && <div className="agenda-view-toggle" role="group" aria-label="Visualização da agenda">
+          <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>Lista</button>
+          <button type="button" aria-pressed={view === 'calendar'} onClick={() => changeView('calendar')}>Calendário</button>
+        </div>}
         {status === 'loading' && <div className="public-agenda__status public-agenda__loading" role="status">
           <p>Consultando a programação do mês…</p>
           <div className="public-agenda__skeleton" aria-hidden="true">
@@ -184,14 +218,19 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
           <p role="alert">Não foi possível carregar a agenda agora.</p>
           <button type="button" className="button button--ghost" onClick={retry}>Tentar novamente</button>
         </div>}
-        {status === 'ready' && !shownDays.length && <div className="public-agenda__status">
+        {status === 'ready' && !compact && view === 'calendar' && <>
+          <AgendaCalendar month={month} days={days} selected={calendarDay} onSelect={selectDay} today={bahiaDateKey(now)} />
+          <h2 className="agenda-calendar__selection-title">Programação de {calendarDay.split('-').reverse().join('/')}</h2>
+        </>}
+        {status === 'ready' && !(view === 'calendar' && !compact) && !shownDays.length && <div className="public-agenda__status">
           <ScheduleHeading className="public-agenda__status-title">Nenhum encontro publicado</ScheduleHeading>
           <p>{compact ? 'Confira outros meses na programação mensal.' : filters.community || filters.kind ? 'Altere os filtros ou consulte outro mês.' : 'Use os botões acima para consultar outro mês.'}</p>
         </div>}
-        {status === 'ready' && shownDays.length > 0 && <>
+        {status === 'ready' && !compact && view === 'calendar' && !calendarDays.length && <p className="public-agenda__status">Nenhum evento publicado para este dia.</p>}
+        {status === 'ready' && (view === 'calendar' && !compact ? calendarDays : shownDays).length > 0 && <>
           {compact && !nextEvent && <p className="public-agenda__note">Últimas datas publicadas neste mês</p>}
           <div className="public-agenda__list">
-            {shownDays.map(([day, { date, events: eventsForDay }]) => <article className="public-agenda__day" key={day}>
+            {(view === 'calendar' && !compact ? calendarDays : shownDays).map(([day, { date, events: eventsForDay }]) => <article className="public-agenda__day" key={day}>
               <time dateTime={day} className="public-agenda__date"><strong>{day.slice(-2)}</strong><span>{titleCase(weekdayFormatter.format(date))}</span></time>
               <div className="public-agenda__events">
                 {eventsForDay.map((event) => {
@@ -204,7 +243,7 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
                         <ScheduleHeading>{event.title}</ScheduleHeading>
                         {isNext && <span className="public-agenda__next-label">Próximo evento</span>}
                       </div>
-                      <dl><div><dt>Celebrante</dt><dd>{event.celebrant}</dd></div><div><dt>Local</dt><dd><EventPlace location={event.location} /></dd></div>{event.kind && event.kind !== 'OTHER' && <div><dt>Tipo</dt><dd>{eventKinds[event.kind]}</dd></div>}{event.notes && <div><dt>Observações</dt><dd>{event.notes}</dd></div>}</dl>
+                      <dl><div><dt>Celebrante</dt><dd>{event.celebrant || 'A confirmar'}</dd></div><div><dt>Local</dt><dd className="public-agenda__place-detail"><EventPlace location={event.location} /></dd></div>{event.kind && event.kind !== 'OTHER' && <div><dt>Tipo</dt><dd>{eventKinds[event.kind]}</dd></div>}{event.notes && <div><dt>Observações</dt><dd>{event.notes}</dd></div>}</dl>
                       {!compact && event.kind === 'MASS' && <LiturgyEventLink date={bahiaDateKey(event.startTime)} />}
                     </div>
                   </div>;

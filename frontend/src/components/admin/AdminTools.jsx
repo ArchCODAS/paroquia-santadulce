@@ -4,7 +4,6 @@ import { localDate, localDateTime } from '../../lib/format';
 import AdminTable from './AdminTable';
 import { AdminListFeedback, AdminPagination, AdminRecordDialog } from './AdminListControls';
 import { auditLabel } from './adminLabels';
-import CommunityTransferManager from './CommunityTransferManager';
 
 const initial = { items: null, loading: false, error: '' };
 const pageSize = 10;
@@ -129,8 +128,6 @@ export default function AdminTools({ token, administrator }) {
         <AdminPagination label="Paginação de membros" page={memberPage} total={sortedMembers.length} totalPages={Math.ceil(sortedMembers.length / pageSize)} onPageChange={setMemberPage} busy={members.loading} />
       </>}
     </section>
-
-    <CommunityTransferManager token={token} />
 
     {administrator && <section className="admin-panel admin-operation-section" aria-labelledby="audit-title">
       <div className="admin-panel__head admin-operation-head"><h2 id="audit-title">Auditoria</h2>
