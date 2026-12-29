@@ -21,7 +21,8 @@ const detail = { content: true, gallery: true };
 const adminDetail = { ...adminSelect, ...detail };
 const mediaTypes = { 'image/jpeg': ['jpeg'], 'image/png': ['png'], 'image/webp': ['webp'], 'image/avif': ['heif', 'avif'] };
 const day = 86_400_000;
-const serializable = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+// TiDB supports REPEATABLE READ for these transactions.
+const publicationTransaction = { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead };
 
 function adminPublication({ status, ...row }, now) {
   return { ...row, status: publicationStatus({ ...row, status }, now), storedStatus: status };
@@ -136,7 +137,7 @@ async function save(req, res, next) {
       await writeAudit(req, id ? 'PUBLICATION_UPDATED' : 'PUBLICATION_CREATED', 'Publication', saved.id,
         { status: saved.status, previousStatus: existing?.status ?? null, type: saved.type, slug: saved.slug }, tx);
       return saved;
-    }, serializable);
+    }, publicationTransaction);
     return res.status(id ? 200 : 201).json(adminPublication(row, now));
   } catch (error) { return handleConflict(error, res, next); }
 }
@@ -157,7 +158,7 @@ router.delete('/admin/publications/:id', ...adminOnly, async (req, res, next) =>
       if (!['DRAFT', 'ARCHIVED'].includes(row.status)) throw failure(409, { error: 'Arquive a publicação antes de excluí-la.' });
       await tx.publication.delete({ where: { id, updatedAt: row.updatedAt } });
       await writeAudit(req, 'PUBLICATION_DELETED', 'Publication', id, { slug: row.slug, status: row.status }, tx);
-    }, serializable);
+    }, publicationTransaction);
     return res.status(204).end();
   } catch (error) { return handleConflict(error, res, next); }
 });
@@ -183,7 +184,7 @@ async function saveCategory(req, res, next) {
         : await tx.publicationCategory.create({ data, select: categorySelect });
       await writeAudit(req, id ? 'PUBLICATION_CATEGORY_UPDATED' : 'PUBLICATION_CATEGORY_CREATED', 'PublicationCategory', saved.id, { archived, slug }, tx);
       return saved;
-    }, serializable);
+    }, publicationTransaction);
     return res.status(id ? 200 : 201).json(row);
   } catch (error) { return handleConflict(error, res, next); }
 }
@@ -217,7 +218,7 @@ router.post('/admin/publications/media', ...staffOnly, raw({ type: Object.keys(m
       const image = await tx.publicationMedia.create({ data: { bytes, createdById: req.user.id }, select: { id: true } });
       await writeAudit(req, 'PUBLICATION_MEDIA_UPLOADED', 'PublicationMedia', image.id, { size: bytes.length }, tx);
       return image;
-    }, serializable);
+    }, publicationTransaction);
     return res.status(201).json({ url: `/api/publication-media/${id}.webp`, alt });
   } catch (error) { return handleConflict(error, res, next); }
 });
