@@ -3,7 +3,7 @@ import { apiRequest } from '../lib/api';
 import Icon from './ui/Icon';
 import './PortalAuth.css';
 
-const initialForm = { nome: '', email: '', senha: '', telefone: '', verificationChannel: 'EMAIL' };
+const initialForm = { nome: '', email: '', senha: '', telefone: '', verificationChannel: 'EMAIL', communityId: '' };
 const post = (path, body) => apiRequest(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export default function PortalAuth({ staff, onAuthSuccess, sessionNotice }) {
@@ -14,6 +14,7 @@ export default function PortalAuth({ staff, onAuthSuccess, sessionNotice }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [communities, setCommunities] = useState([]);
   const heading = useRef(null);
   const focusHeading = useRef(false);
 
@@ -27,6 +28,17 @@ export default function PortalAuth({ staff, onAuthSuccess, sessionNotice }) {
   useEffect(() => {
     if (focusHeading.current) heading.current?.focus();
   }, [mode]);
+
+  useEffect(() => {
+    if (!register || staff) return undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      apiRequest('/communities/registration-options', { signal: controller.signal })
+        .then((items) => { if (!controller.signal.aborted) setCommunities(items); })
+        .catch(() => { if (!controller.signal.aborted) setCommunities([]); });
+    }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [register, staff]);
 
   const switchMode = (next, message = '') => {
     focusHeading.current = true;
@@ -118,6 +130,7 @@ export default function PortalAuth({ staff, onAuthSuccess, sessionNotice }) {
         {register && <>
           <label className="field"><span>Nome completo</span><input name="nome" minLength="3" maxLength="191" autoComplete="name" required value={form.nome} onChange={update} /></label>
           <label className="field"><span>Telefone para confirmação da conta</span><input name="telefone" type="tel" maxLength="32" autoComplete="tel" required value={form.telefone} onChange={update} /></label>
+          <label className="field"><span>Comunidade de origem</span><select name="communityId" value={form.communityId} onChange={update}><option value="">Ainda não pertenço / não sei informar</option>{communities.map((community) => <option value={community.id} key={community.id}>{community.name}</option>)}</select><small className="field-help">Você poderá solicitar a alteração pelo portal depois do cadastro.</small></label>
         </>}
         {!verify && !reset && <label className="field"><span>E-mail</span><input name="email" type="email" maxLength="191" autoComplete={login ? 'username' : 'email'} required value={form.email} onChange={update} /></label>}
         {(verify || reset) && <label className="field"><span>{verify ? 'Código de confirmação' : 'Código recebido'}</span><input className="auth-view__code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))} /></label>}

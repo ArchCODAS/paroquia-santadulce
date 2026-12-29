@@ -8,13 +8,15 @@ import { AdminDraftDialog, AdminListFeedback, AdminPagination, AdminRecordDialog
 const statuses = { '': 'Todos os status', PENDING: 'Pendente', APPROVED: 'Confirmada', CANCELLED: 'Cancelada' };
 const kinds = { '': 'Todos os tipos', TITHE: 'Dízimo', DONATION: 'Doação' };
 const sorts = { 'createdAt:desc': 'Mais recentes', 'createdAt:asc': 'Mais antigas', 'amount:desc': 'Maior valor', 'amount:asc': 'Menor valor' };
-const initialFilters = { q: '', status: '', kind: '', from: '', to: '', sorting: 'createdAt:desc' };
+const initialFilters = { q: '', status: '', kind: '', from: '', to: '', communityId: '', sorting: 'createdAt:desc' };
 const initialList = { items: [], page: 1, total: 0, totalPages: 0 };
 const formatFilterDate = (value) => value.split('-').reverse().join('/');
 
 function donationFields(item) {
   return [
     ['Contribuinte', item.contributor.nome],
+    ['Comunidade de origem', item.originCommunity?.name || item.contributor.community?.name || 'Não informada'],
+    ...(item.destinationCommunity ? [['Comunidade destinatária', item.destinationCommunity.name]] : []),
     ['E-mail', item.contributor.email || null],
     ['Telefone', item.contributor.telefone || null],
     ['Tipo', kinds[item.kind]],
@@ -40,6 +42,7 @@ export default function DonationManager({ token, revision }) {
   const [busy, setBusy] = useState(false);
   const [filterError, setFilterError] = useState('');
   const [notice, setNotice] = useState('');
+  const [communities, setCommunities] = useState([]);
   const listHeading = useRef(null);
 
   const { sorting, ...searchFields } = filters;
@@ -75,6 +78,12 @@ export default function DonationManager({ token, revision }) {
       });
     return () => controller.abort();
   }, [token, revisionKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest('/admin/communities/options', { headers: authHeaders(token), signal: controller.signal }).then((items) => { if (!controller.signal.aborted) setCommunities(items); }).catch(() => {});
+    return () => controller.abort();
+  }, [token]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,12 +163,12 @@ export default function DonationManager({ token, revision }) {
   const cancelling = dialog?.status === 'CANCELLED';
   const interacted = Object.keys(initialFilters).some((name) => draft[name] !== initialFilters[name] || filters[name] !== initialFilters[name]);
   const activeFilters = [
-    filters.q && ['q', 'Busca'], filters.status && ['status', statuses[filters.status]], filters.kind && ['kind', kinds[filters.kind]],
+    filters.q && ['q', 'Busca'], filters.status && ['status', statuses[filters.status]], filters.kind && ['kind', kinds[filters.kind]], filters.communityId && ['communityId', communities.find(({ id }) => id === filters.communityId)?.name || 'Comunidade'],
     filters.from && ['from', `De ${formatFilterDate(filters.from)}`], filters.to && ['to', `Até ${formatFilterDate(filters.to)}`],
     filters.sorting !== initialFilters.sorting && ['sorting', sorts[filters.sorting]],
   ].filter(Boolean);
   const columns = [
-    { key: 'contributor', label: 'Contribuinte', render: ({ contributor }) => <strong>{contributor.nome}</strong> },
+    { key: 'contributor', label: 'Contribuinte', render: ({ contributor }) => <><strong>{contributor.nome}</strong><small className="admin-secondary-text">{contributor.community?.name || 'Comunidade não informada'}</small></> },
     { key: 'kind', label: 'Tipo', align: 'kind', render: ({ kind }) => kinds[kind] },
     { key: 'amount', label: 'Valor', align: 'amount', render: ({ amount }) => money(amount) },
     { key: 'status', label: 'Status', render: ({ status }) => <span className={`status status--${status.toLowerCase()}`}>{statuses[status]}</span> },
@@ -189,6 +198,7 @@ export default function DonationManager({ token, revision }) {
           <label className="field"><span>Buscar contribuições</span><input type="search" name="q" maxLength="128" placeholder="Nome, contato ou referência" value={draft.q} onChange={changeDraft} /></label>
           <label className="field"><span>Status</span><select name="status" value={draft.status} onChange={changeDraft}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="field"><span>Tipo</span><select name="kind" value={draft.kind} onChange={changeDraft}>{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label className="field"><span>Comunidade de origem</span><select name="communityId" value={draft.communityId} onChange={changeDraft}><option value="">Todas</option>{communities.map((community) => <option value={community.id} key={community.id}>{community.name}</option>)}</select></label>
           <label className="field"><span>Ordenação</span><select name="sorting" value={draft.sorting} onChange={changeDraft}>{Object.entries(sorts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         </div>
         <div className="admin-filter-line admin-filter-line--period">

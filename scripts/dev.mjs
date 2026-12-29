@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 
-const isolated = process.argv.includes('--local');
+const isolated = !process.argv.includes('--configured');
+if (!isolated && process.argv.includes('--local')) throw new Error('Escolha apenas --local ou --configured.');
 const frontendPort = 5173;
 const cwd = (directory) => fileURLToPath(new URL(`../${directory}/`, import.meta.url));
 const backendFile = isolated ? '../.local/mariadb/dev.env' : '../backend/.env';
@@ -12,7 +13,8 @@ let backendEnvironment = {};
 try {
   backendEnvironment = parseEnv(await readFile(new URL(backendFile, import.meta.url), 'utf8'));
 } catch (error) {
-  if (isolated || error.code !== 'ENOENT') throw error;
+  if (error.code !== 'ENOENT') throw error;
+  if (isolated) throw new Error('Banco local ainda não preparado. Execute: pwsh -NoProfile -File scripts/local-db.ps1 -Action Prepare -Database dev', { cause: error });
 }
 
 if (isolated) {
@@ -27,6 +29,31 @@ if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535) throw new Erro
 const developmentEnv = { ...process.env, ...backendEnvironment, HOST: '127.0.0.1', NODE_ENV: 'development' };
 for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'SMS_WEBHOOK_URL', 'SMS_WEBHOOK_TOKEN']) {
   developmentEnv[key] = backendEnvironment[key] || '';
+}
+
+async function resolvePowerShell() {
+  const candidates = [
+    process.env.PWSH_PATH,
+    'pwsh',
+    process.env.ProgramW6432 ? `${process.env.ProgramW6432}/PowerShell/7/pwsh.exe` : null,
+    process.env.ProgramFiles ? `${process.env.ProgramFiles}/PowerShell/7/pwsh.exe` : null,
+    process.env.LOCALAPPDATA ? `${process.env.LOCALAPPDATA}/Programs/PowerShell/7/pwsh.exe` : null,
+    process.env.USERPROFILE ? `${process.env.USERPROFILE}/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe` : null,
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    if (candidate === 'pwsh') {
+      try {
+        await new Promise((resolve, reject) => {
+          const probe = spawn(candidate, ['-NoProfile', '-Command', 'exit 0']);
+          probe.once('error', reject);
+          probe.once('exit', (code) => code === 0 ? resolve() : reject(new Error(`pwsh exited with ${code}`)));
+        });
+        return candidate;
+      } catch { continue; }
+    }
+    try { await access(candidate); return candidate; } catch { /* try next candidate */ }
+  }
+  throw new Error('PowerShell 7 não foi encontrado. Instale-o ou defina PWSH_PATH apontando para pwsh.exe.');
 }
 
 function isListening(port) {
@@ -76,6 +103,19 @@ const children = [];
 const [apiListening, frontendListening] = await Promise.all([isListening(apiPort), isListening(frontendPort)]);
 if (isolated && (apiListening || frontendListening)) {
   throw new Error(`Para iniciar o ambiente isolado, libere as portas ${apiPort} e ${frontendPort}.`);
+}
+
+if (isolated && !await isListening(33307)) {
+  const databaseScript = fileURLToPath(new URL('./local-db.ps1', import.meta.url));
+  const powerShell = await resolvePowerShell();
+  await new Promise((resolve, reject) => {
+    const database = spawn(powerShell, ['-NoProfile', '-File', databaseScript, '-Action', 'Start'], { stdio: 'inherit' });
+    database.once('error', (error) => reject(new Error(`Não foi possível iniciar o MariaDB local pelo PowerShell 7 (${powerShell}).`, { cause: error })));
+    database.once('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error('O MariaDB local não iniciou. Consulte .local/mariadb/mariadb.log.'));
+    });
+  });
 }
 
 if (apiListening) {

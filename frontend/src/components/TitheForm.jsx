@@ -4,7 +4,7 @@ import { money } from '../lib/format';
 import Icon from './ui/Icon';
 import './tithe-refinement.css';
 
-const initialForm = { nome: '', email: '', telefone: '', amount: '', kind: 'TITHE', contactMethod: 'email' };
+const initialForm = { nome: '', email: '', telefone: '', amount: '', kind: 'TITHE', contactMethod: 'email', communityId: '' };
 
 export default function TitheForm({ token = null, onRegistered, title = 'Contribua com a missão' }) {
   const [form, setForm] = useState(initialForm);
@@ -14,6 +14,7 @@ export default function TitheForm({ token = null, onRegistered, title = 'Contrib
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [communities, setCommunities] = useState([]);
   const idempotencyKey = useRef(null);
   const result = useRef(null);
   const kindField = useRef(null);
@@ -28,6 +29,13 @@ export default function TitheForm({ token = null, onRegistered, title = 'Contrib
       kindField.current?.focus();
     }
   }, [pixCode]);
+
+  useEffect(() => {
+    if (token) return undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => { apiRequest('/communities/registration-options', { signal: controller.signal }).then((items) => { if (!controller.signal.aborted) setCommunities(items); }).catch(() => {}); }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [token]);
 
   const update = (event) => {
     idempotencyKey.current = null;
@@ -45,6 +53,7 @@ export default function TitheForm({ token = null, onRegistered, title = 'Contrib
       if (!token) {
         payload.nome = form.nome;
         payload[form.contactMethod] = form[form.contactMethod];
+        if (form.communityId) payload.communityId = form.communityId;
       }
       const data = await apiRequest('/donations/pix', {
         method: 'POST',
@@ -109,6 +118,7 @@ export default function TitheForm({ token = null, onRegistered, title = 'Contrib
             {form.contactMethod === 'email'
               ? <label className="field field--full tithe-contact-value"><span>E-mail</span><input name="email" type="email" maxLength="191" autoComplete="email" required value={form.email} onChange={update} /></label>
               : <label className="field field--full tithe-contact-value"><span>WhatsApp ou telefone</span><input name="telefone" type="tel" maxLength="32" autoComplete="tel" required value={form.telefone} onChange={update} /></label>}
+            <label className="field field--full"><span>Comunidade de origem <small>(opcional)</small></span><select name="communityId" value={form.communityId} onChange={update}><option value="">Não informar</option>{communities.map((community) => <option value={community.id} key={community.id}>{community.name}</option>)}</select></label>
           </div>}
           <div className="field--full tithe-consent">
             <p className="privacy-notice">{token ? 'A contribuição será vinculada à sua conta.' : 'Usaremos seu nome e contato para registrar a contribuição e responder a dúvidas.'} Leia <a className="inline-link" href="/privacidade" target="_blank" rel="noopener">Privacidade</a>, <a className="inline-link" href="/termos-de-uso" target="_blank" rel="noopener">Termos</a> e <a className="inline-link" href="/contribuicoes-e-reembolsos" target="_blank" rel="noopener">regras de reembolso</a>.</p>

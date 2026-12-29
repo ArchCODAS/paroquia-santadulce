@@ -9,14 +9,20 @@ import agendaRoutes from './src/routes/agenda.js';
 import adminRoutes from './src/routes/admin.js';
 import donationRoutes from './src/routes/donations.js';
 import communityRoutes from './src/routes/communities.js';
+import publicationRoutes from './src/routes/publications.js';
+import massIntentRoutes from './src/routes/mass-intentions.js';
+import communityMembershipRoutes from './src/routes/community-membership.js';
+import memberRequestRoutes from './src/routes/member-requests.js';
 import siteRoutes from './src/routes/site.js';
+import { createLiturgyRouter } from './src/routes/liturgy.js';
 
+const publicSiteOrigin = process.env.PUBLIC_SITE_ORIGIN ? new URL(process.env.PUBLIC_SITE_ORIGIN).origin : null;
 export const app = express();
 app.disable('x-powered-by');
 app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); res.setHeader('Cache-Control', 'no-store'); next(); });
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || config.origins.includes(origin)) return callback(null, true);
+    if (!origin || origin === publicSiteOrigin || config.origins.includes(origin)) return callback(null, true);
     return callback(Object.assign(new Error('Origem não permitida por CORS.'), { code: 'CORS_DENIED' }));
   },
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -30,7 +36,8 @@ app.use('/api', (req, res, next) => {
   return next();
 });
 app.get('/api/health', async (_req, res) => { try { await prisma.$queryRaw`SELECT 1`; return res.json({ status: 'ok', database: 'connected' }); } catch { return res.status(503).json({ status: 'degraded', database: 'unavailable' }); } });
-app.use('/api', authRoutes, profileRoutes, agendaRoutes, adminRoutes, donationRoutes, communityRoutes);
+app.use('/api', authRoutes, profileRoutes, agendaRoutes, adminRoutes, donationRoutes, communityRoutes, publicationRoutes, massIntentRoutes, communityMembershipRoutes, memberRequestRoutes);
+app.use('/api', createLiturgyRouter());
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota da API não encontrada.' }));
 if (process.env.PUBLIC_SITE_ORIGIN) app.use(siteRoutes(process.env.PUBLIC_SITE_ORIGIN));
 app.use((error, req, res, next) => {

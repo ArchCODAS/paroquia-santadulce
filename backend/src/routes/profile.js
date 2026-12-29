@@ -13,11 +13,12 @@ const router = Router();
 const memberOnly = [authenticateToken, requireRole(Role.MEMBER)];
 const sessionRevoked = { error: 'Sessão encerrada. Entre novamente.', code: 'SESSION_REVOKED' };
 const profileFields = { id: true, nome: true, email: true, role: true, receberComunicados: true, createdAt: true, emailVerifiedAt: true, phoneVerifiedAt: true };
+const memberProfile = { select: { telefone: true, community: { select: { id: true, name: true, slug: true, type: true } } } };
 const donationFields = { id: true, reference: true, amount: true, status: true, kind: true, createdAt: true, confirmedAt: true };
 const donationOrder = [{ createdAt: 'desc' }, { id: 'desc' }];
 
 router.get('/me', authenticateToken, async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { ...profileFields, member: { select: { telefone: true } } } });
+  const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { ...profileFields, member: memberProfile } });
   if (!user) return res.status(401).json(sessionRevoked);
   return res.json(publicProfile(user, user.member));
 });
@@ -26,7 +27,7 @@ router.get('/me/export', authenticateToken, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: {
     ...profileFields, verificationChannel: true,
     member: { select: {
-      id: true, nome: true, email: true, telefone: true, cpf: true, cep: true, logradouro: true, numero: true, complemento: true, bairro: true, cidade: true, estado: true, createdAt: true,
+      id: true, nome: true, email: true, telefone: true, cpf: true, cep: true, logradouro: true, numero: true, complemento: true, bairro: true, cidade: true, estado: true, createdAt: true, community: { select: { id: true, name: true, slug: true, type: true } },
       donations: { orderBy: donationOrder, select: { ...donationFields, paymentMethod: true, donorName: true, donorEmail: true, donorPhone: true, cancelReason: true } },
     } },
     auditLogs: {
@@ -79,7 +80,7 @@ router.patch('/me', authenticateToken, async (req, res, next) => {
     if (!validName(nome) || !validEmail(email)) return res.status(400).json({ error: 'Informe nome e e-mail válidos.' });
     if (role === Role.MEMBER && !validPhone(telefone)) return res.status(400).json({ error: 'Informe um telefone válido.' });
     if (receberComunicados !== undefined && typeof receberComunicados !== 'boolean') return res.status(400).json({ error: 'Preferência de comunicação inválida.' });
-    const current = await prisma.user.findUnique({ where: { id }, select: { email: true, member: { select: { telefone: true } } } });
+    const current = await prisma.user.findUnique({ where: { id }, select: { email: true, member: { select: { telefone: true, community: { select: { id: true, name: true, slug: true, type: true } } } } } });
     if (!current) return res.status(401).json(sessionRevoked);
     if (normalizeEmail(current.email) !== email) return res.status(400).json({ error: 'Para alterar o e-mail, entre em contato com a secretaria.' });
     if (phoneVerifiedAt && current.member?.telefone?.replace(/\D/g, '') !== telefone.replace(/\D/g, '')) {
@@ -88,7 +89,7 @@ router.patch('/me', authenticateToken, async (req, res, next) => {
     const updatedProfile = await prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({ where: { id, sessionVersion }, data: { nome, receberComunicados }, select: profileFields });
       const member = role === Role.MEMBER ? await tx.member.upsert({
-        where: { userId: updated.id }, update: { nome, telefone }, create: { nome, email, telefone, userId: updated.id }, select: { telefone: true },
+        where: { userId: updated.id }, update: { nome, telefone }, create: { nome, email, telefone, userId: updated.id }, select: { telefone: true, community: { select: { id: true, name: true, slug: true, type: true } } },
       }) : null;
       await writeAudit(req, role === Role.MEMBER ? 'MEMBER_PROFILE_UPDATED' : 'STAFF_PROFILE_UPDATED', 'User', id, null, tx);
       return publicProfile(updated, member);

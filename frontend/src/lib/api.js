@@ -17,7 +17,14 @@ export async function apiRequest(path, options = {}) {
     throw new Error('Não foi possível conectar ao serviço. Confira sua conexão e tente novamente.', { cause: error });
   }
   const contentType = response.headers.get('content-type') || '';
-  const data = contentType.includes('application/json') ? await response.json() : null;
+  let data = null;
+  if (contentType.includes('application/json')) {
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (error.name === 'AbortError') throw error;
+    }
+  }
   if (!response.ok) {
     const authorization = headers.get('Authorization');
     if (response.status === 401 && authorization?.startsWith('Bearer ') && !suppressSessionExpired) {

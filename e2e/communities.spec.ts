@@ -134,7 +134,22 @@ test('secretaria gerencia comunidades, horários e vínculos nas páginas públi
   if (process.env.E2E_PREVIEW === '1') {
     const html = await request.get(`${api}/comunidades/${slug}`);
     expect(html.status()).toBe(200);
-    expect(await html.text()).toContain('property="og:title"');
+    expect(html.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(html.headers()['x-frame-options']).toBe('DENY');
+    expect(html.headers()['cache-control']).toBe('no-store');
+    const source = await html.text();
+    expect(source).toContain('property="og:title"');
+    const asset = source.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+    expect(asset).toBeTruthy();
+    expect((await request.get(`${api}${asset}`)).headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect((await request.get(`${api}/santadulce.jpeg`)).headers()['cache-control']).toBe('public, max-age=0, must-revalidate');
+    expect((await request.get(`${api}/index.html`, { maxRedirects: 0 })).status()).toBe(308);
+    const titles = await Promise.all(['/', '/agenda', '/privacidade', '/termos-de-uso', '/contribuicoes-e-reembolsos', '/cookies'].map(async (path) => {
+      const markup = await (await request.get(`${api}${path}`)).text();
+      return markup.match(/<meta property="og:title" content="([^"]+)"/)?.[1];
+    }));
+    expect(titles.every(Boolean)).toBe(true);
+    expect(new Set(titles).size).toBe(titles.length);
     const hidden = await request.get(`${api}/comunidades/${chapelSlug}`);
     expect(hidden.status()).toBe(404);
     expect(hidden.headers()['x-robots-tag']).toContain('noindex');
@@ -142,6 +157,12 @@ test('secretaria gerencia comunidades, horários e vínculos nas páginas públi
     expect(sitemap).toContain(`/comunidades/${slug}`);
     expect(sitemap).not.toMatch(/secretaria|e2e-capela-comunidades/);
     expect((await request.get(`${api}/secretaria`)).headers()['x-robots-tag']).toContain('noindex');
+    await visitor.goto(`${api}/comunidades/${slug}`);
+    await expect(visitor.getByRole('heading', { name: matrix, level: 1 })).toBeVisible();
+    const schema = await visitor.locator('script[type="application/ld+json"]').textContent();
+    expect(JSON.parse(schema ?? '').name).toBe(matrix);
+    await visitor.getByRole('button', { name: 'Mostrar mapa' }).click();
+    await expect(visitor.frameLocator('iframe[title^="Mapa de"]').getByText('Mapa externo de teste')).toBeVisible();
   }
   await visitor.close();
 });

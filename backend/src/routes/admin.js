@@ -8,6 +8,7 @@ import { writeAudit } from '../services/audit.js';
 import { changePassword } from '../services/change-password.js';
 import { donationTransitionError } from '../services/donation-rules.js';
 import { parishDateBoundary } from '../parish-time.js';
+import { validId } from '../services/communities.js';
 
 const router = Router();
 const staffRoles = [Role.ADMIN, Role.SECRETARY];
@@ -25,7 +26,7 @@ router.get('/admin/dashboard', ...staffOnly, async (_req, res) => {
   });
 });
 router.get('/admin/donations', ...staffOnly, async (req, res, next) => {
-  const { page: pageRaw = '1', limit: limitRaw = '20', status, kind, from: fromRaw, to: toRaw, q = '', sort = 'createdAt', order = 'desc', memberId } = req.query;
+  const { page: pageRaw = '1', limit: limitRaw = '20', status, kind, from: fromRaw, to: toRaw, q = '', sort = 'createdAt', order = 'desc', memberId, communityId } = req.query;
   const page = Number(pageRaw);
   const limit = Number(limitRaw);
   const from = fromRaw ? parishDateBoundary(fromRaw) : null;
@@ -37,12 +38,12 @@ router.get('/admin/donations', ...staffOnly, async (req, res, next) => {
     if ((fromRaw && !from) || (toRaw && !to)) return res.status(400).json({ error: 'Período inválido.' });
     if (from && to && from > to) return res.status(400).json({ error: 'A data inicial deve ser anterior à data final.' });
     if (!['createdAt', 'amount'].includes(sort) || !['asc', 'desc'].includes(order)) return res.status(400).json({ error: 'Ordenação inválida.' });
-    if (typeof q !== 'string' || q.length > 128 || (memberId !== undefined && (typeof memberId !== 'string' || !/^[\w-]{1,191}$/.test(memberId)))) return res.status(400).json({ error: 'Busca inválida.' });
+    if (typeof q !== 'string' || q.length > 128 || (memberId !== undefined && (typeof memberId !== 'string' || !/^[\w-]{1,191}$/.test(memberId))) || (communityId !== undefined && !validId(communityId))) return res.status(400).json({ error: 'Busca inválida.' });
     const search = q.trim();
     const searchPhone = validPhoneSearch(search) ? search.replace(/\D/g, '') : null;
     const createdAt = { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) };
     const where = {
-      ...(status ? { status } : {}), ...(kind ? { kind } : {}), ...(memberId ? { memberId } : {}), ...(from || to ? { createdAt } : {}),
+      ...(status ? { status } : {}), ...(kind ? { kind } : {}), ...(memberId ? { memberId } : {}), ...(communityId ? { originCommunityId: communityId } : {}), ...(from || to ? { createdAt } : {}),
       ...(search ? { OR: [
         { reference: search }, { donorName: { contains: search } }, { donorEmail: { contains: search } },
         { member: { OR: [{ nome: { contains: search } }, { email: { contains: search } }, ...(searchPhone ? [{ telefone: { contains: searchPhone } }] : [])] } },
@@ -53,12 +54,13 @@ router.get('/admin/donations', ...staffOnly, async (req, res, next) => {
       prisma.donation.findMany({ where, skip: (page - 1) * limit, take: limit, orderBy: [{ [sort]: order }, { id: order }], select: {
         id: true, reference: true, amount: true, status: true, kind: true, createdAt: true, confirmedAt: true, cancelReason: true,
         donorName: true, donorEmail: true, donorPhone: true,
-        member: { select: { nome: true, email: true, telefone: true } },
+        originCommunity: { select: { id: true, name: true, slug: true } }, destinationCommunity: { select: { id: true, name: true, slug: true } },
+        member: { select: { nome: true, email: true, telefone: true, community: { select: { id: true, name: true, slug: true } } } },
         confirmedBy: { select: { id: true, nome: true } },
       } }),
       prisma.donation.count({ where }),
     ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-    return res.json({ items: items.map(({ member, donorName, donorEmail, donorPhone, ...item }) => ({ ...item, amount: Number(item.amount), contributor: member || { nome: donorName || 'Contribuinte', email: donorEmail, telefone: donorPhone } })), page, limit, total, totalPages: Math.ceil(total / limit) });
+    return res.json({ items: items.map(({ member, donorName, donorEmail, donorPhone, ...item }) => ({ ...item, amount: Number(item.amount), contributor: member ? { ...member, community: item.originCommunity || member.community || null } : { nome: donorName || 'Contribuinte', email: donorEmail, telefone: donorPhone, community: item.originCommunity || null } })), page, limit, total, totalPages: Math.ceil(total / limit) });
   } catch (error) { return next(error); }
 });
 const validPhoneSearch = (input) => /^[+\d\s().-]+$/.test(input) && /\d/.test(input);
@@ -68,15 +70,15 @@ router.get('/admin/users', ...adminOnly, async (_req, res) => {
 });
 
 router.get('/admin/members', ...staffOnly, async (req, res) => {
-  const { q = '' } = req.query;
-  if (typeof q !== 'string' || q.length > 100) return res.status(400).json({ error: 'Busca inválida.' });
+  const { q = '', communityId } = req.query;
+  if (typeof q !== 'string' || q.length > 100 || (communityId && !validId(communityId))) return res.status(400).json({ error: 'Busca inválida.' });
   const query = q.trim();
   const digits = validPhoneSearch(query) ? query.replace(/\D/g, '') : null;
-  const where = query ? { OR: [
+  const where = { ...(communityId ? { communityId } : {}), ...(query ? { OR: [
     { nome: { contains: query } }, { email: { contains: query } },
     ...(digits ? [{ telefone: { contains: digits } }, { telefone: { contains: query } }] : []),
-  ] } : {};
-  const members = await prisma.member.findMany({ where, take: 100, orderBy: [{ nome: 'asc' }, { id: 'asc' }], select: { id: true, nome: true, email: true, telefone: true, createdAt: true, _count: { select: { donations: true } } } });
+  ] } : {}) };
+  const members = await prisma.member.findMany({ where, take: 100, orderBy: [{ nome: 'asc' }, { id: 'asc' }], select: { id: true, nome: true, email: true, telefone: true, createdAt: true, community: { select: { id: true, name: true, slug: true, type: true } }, _count: { select: { donations: true } } } });
   return res.json(members);
 });
 
@@ -93,7 +95,7 @@ router.post('/admin/change-password', ...staffOnly, changePassword);
 router.post('/admin/users', ...adminOnly, async (req, res, next) => {
   const nome = normalizeText(req.body.nome);
   const email = normalizeEmail(req.body.email);
-  const { senha, role = Role.ADMIN } = req.body;
+  const { senha, role = Role.SECRETARY } = req.body;
   if (!validName(nome) || !validEmail(email) || !validPassword(senha)) return res.status(400).json({ error: `Informe nome, e-mail e uma senha válida. ${passwordRequirements}` });
   if (!staffRoles.includes(role)) return res.status(400).json({ error: 'Perfil de acesso inválido.' });
   try {

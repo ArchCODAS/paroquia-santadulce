@@ -94,3 +94,9 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-list-spinner { animation: none; }
 }
+
+.community-transfer-list { display: grid; gap: .6rem; }
+.community-transfer-item { display: flex; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border: 1px solid var(--ds-line); border-radius: var(--ds-radius); background: var(--ds-surface); }
+.community-transfer-item p { margin: .25rem 0; color: var(--ds-muted); }
+.community-transfer-item small { color: var(--ds-muted); }
+.community-transfer-item > div:last-child { display: flex; align-items: center; gap: .4rem; }

@@ -8,7 +8,7 @@ const proxy = { '/api': `http://127.0.0.1:${apiPort}` }
 
 function privatePageHeaders(server) {
   server.middlewares.use((req, res, next) => {
-    if (/^\/(?:secretaria|fiel)\/?(?:\?|$)/.test(req.url || '')) res.setHeader('X-Robots-Tag', 'noindex, nofollow')
+    if (/^\/(?:secretaria(?:\/|\?|$)|fiel\/?(?:\?|$))/.test(req.url || '')) res.setHeader('X-Robots-Tag', 'noindex, nofollow')
     next()
   })
 }

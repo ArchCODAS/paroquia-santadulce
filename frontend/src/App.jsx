@@ -9,19 +9,26 @@ import ParishMark from './components/ui/ParishMark';
 import LegalPages from './components/LegalPages';
 import InstitutionalDetails from './components/InstitutionalDetails';
 import { institutionalInfo } from './lib/institutional-info';
+import { isPublicationEditorPath, isPublicationsAdminPath } from './lib/publication-routes';
 import './public.css';
 
 const Dashboard = lazy(() => import('./components/admin/Dashboard'));
 const MemberPortal = lazy(() => import('./components/member/MemberPortal'));
+const Liturgy = lazy(() => import('./components/Liturgy'));
+const LiturgyPreview = lazy(() => import('./components/Liturgy').then(({ LiturgyPreview }) => ({ default: LiturgyPreview })));
+const Publications = lazy(() => import('./components/Publications'));
+const PublicationTeasers = lazy(() => import('./components/Publications').then(({ PublicationTeasers }) => ({ default: PublicationTeasers })));
 const SESSION_KEY = 'paroquia_session';
 const COOKIE_KEY = 'paroquia_cookie_choice';
-const viewPaths = { site: '/', communities: '/comunidades', agenda: '/agenda', member: '/fiel', admin: '/secretaria', privacy: '/privacidade', terms: '/termos-de-uso', refund: '/contribuicoes-e-reembolsos', cookies: '/cookies' };
-const viewTitles = { communities: 'Comunidades', agenda: 'Agenda mensal', member: 'Portal do fiel', admin: 'Secretaria', privacy: 'Política de Privacidade', terms: 'Termos de Uso', refund: 'Contribuições e Reembolsos', cookies: 'Cookies', notFound: 'Página não encontrada' };
+const viewPaths = { site: '/', communities: '/comunidades', agenda: '/agenda', liturgy: '/liturgia-diaria', publications: '/noticias', member: '/fiel', admin: '/secretaria', privacy: '/privacidade', terms: '/termos-de-uso', refund: '/contribuicoes-e-reembolsos', cookies: '/cookies' };
+const viewTitles = { communities: 'Comunidades', agenda: 'Agenda mensal', publications: 'Notícias e avisos', member: 'Portal do fiel', admin: 'Secretaria', privacy: 'Política de Privacidade', terms: 'Termos de Uso', refund: 'Contribuições e Reembolsos', cookies: 'Cookies', notFound: 'Página não encontrada' };
 const isStaff = (role) => role === 'ADMIN' || role === 'SECRETARY';
 
 function viewFromLocation() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (isPublicationsAdminPath(pathname)) return 'admin';
   if (/^\/comunidades\/[a-z\d]+(?:-[a-z\d]+)*$/.test(pathname)) return 'community';
+  if (/^\/noticias\/[a-z\d]+(?:-[a-z\d]+)*$/.test(pathname)) return 'publication';
   return Object.keys(viewPaths).find((view) => viewPaths[view] === pathname) || 'notFound';
 }
 
@@ -97,6 +104,7 @@ export default function App() {
   const menuButtonRef = useRef(null);
   const shouldFocus = useRef(false);
   const [view, setViewState] = useState(viewFromLocation);
+  const [adminPath, setAdminPath] = useState(() => window.location.pathname.replace(/\/$/, ''));
   const [session, setSession] = useState(readSession);
   const activeToken = useRef(session?.token);
   const [sessionCheck, setSessionCheck] = useState(null);
@@ -106,18 +114,29 @@ export default function App() {
   const [cookieChoice, setCookieChoice] = useState(readCookieChoice);
   const token = session?.token;
   const user = session?.user;
+  const allowAdminNavigation = useCallback(() => !isPublicationEditorPath(adminPath)
+    || window.dispatchEvent(new Event('paroquia:before-admin-navigation', { cancelable: true })), [adminPath]);
+  const navigateAdmin = useCallback((path, { replace = false, afterSave = false } = {}) => {
+    if (path === adminPath) return true;
+    if (!afterSave && !allowAdminNavigation()) return false;
+    window.history[replace ? 'replaceState' : 'pushState'](null, '', path);
+    setAdminPath(path);
+    window.scrollTo(0, 0);
+    return true;
+  }, [adminPath, allowAdminNavigation]);
   const setView = useCallback((nextView) => {
     const nextPath = viewPaths[nextView];
-    if (!nextPath) return;
+    if (!nextPath || !allowAdminNavigation()) return;
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, '', nextPath);
       shouldFocus.current = true;
       setViewState(nextView);
+      setAdminPath(nextPath);
     } else if (window.location.hash) {
-      window.history.pushState({}, '', nextPath);
+      window.history.pushState({}, '', `${nextPath}${window.location.search}`);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, []);
+  }, [allowAdminNavigation]);
   const saveSession = ({ token, user }) => {
     const nextSession = { token, user };
     activeToken.current = token;
@@ -133,7 +152,7 @@ export default function App() {
     setSessionNotice(notice);
   }, []);
   const logout = async () => {
-    if (!token || loggingOut) return;
+    if (!token || loggingOut || !allowAdminNavigation()) return;
     setLoggingOut(true);
     try {
       await apiRequest('/logout', { method: 'POST', headers: authHeaders(token), suppressSessionExpired: true });
@@ -151,7 +170,7 @@ export default function App() {
       setMenuOpen(false);
       menuButtonRef.current?.focus();
     };
-    const desktop = window.matchMedia('(width > 960px)');
+    const desktop = window.matchMedia('(width > 1100px)');
     const closeOnDesktop = (event) => { if (event.matches) setMenuOpen(false); };
     document.addEventListener('keydown', closeOnEscape);
     desktop.addEventListener('change', closeOnDesktop);
@@ -184,14 +203,20 @@ export default function App() {
   }, [clearSession]);
   useEffect(() => {
     const syncLocation = () => {
+      const path = window.location.pathname.replace(/\/$/, '');
+      if (path !== adminPath && !allowAdminNavigation()) {
+        window.history.pushState(null, '', adminPath);
+        return;
+      }
       setMenuOpen(false);
       setViewState(viewFromLocation());
+      setAdminPath(path);
     };
     window.addEventListener('popstate', syncLocation);
     return () => window.removeEventListener('popstate', syncLocation);
-  }, []);
+  }, [adminPath, allowAdminNavigation]);
   useEffect(() => {
-    document.title = viewTitles[view] ? `${viewTitles[view]} | ${institutionalInfo.displayName}` : institutionalInfo.displayName;
+    if (view !== 'liturgy') document.title = viewTitles[view] ? `${viewTitles[view]} | ${institutionalInfo.displayName}` : institutionalInfo.displayName;
     if (shouldFocus.current) {
       document.querySelector('main')?.focus({ preventScroll: true });
       shouldFocus.current = false;
@@ -252,7 +277,7 @@ export default function App() {
         : token && !sessionReady
           ? <PortalLoading />
           : authorized && sessionReady
-            ? <PortalBoundary key={view} showHomeLink={staffConsole}><Suspense fallback={<PortalLoading />}><Portal token={token} user={user} onUserUpdate={updateUser} onLogout={logout} loggingOut={loggingOut} onNavigateHome={() => setView('site')} /></Suspense></PortalBoundary>
+            ? <PortalBoundary key={view} showHomeLink={staffConsole}><Suspense fallback={<PortalLoading />}><Portal token={token} user={user} onUserUpdate={updateUser} onLogout={logout} loggingOut={loggingOut} onNavigateHome={() => setView('site')} adminPath={adminPath} navigateAdmin={navigateAdmin} /></Suspense></PortalBoundary>
             : <PortalAuth key={view} staff={staffView} onAuthSuccess={saveSession} sessionNotice={sessionNotice} />
     }</div>;
   }
@@ -261,9 +286,11 @@ export default function App() {
   const closeMenu = () => setMenuOpen(false);
   const isHome = view === 'site';
   const isAgenda = view === 'agenda';
+  const isLiturgy = view === 'liturgy';
+  const isPublications = view === 'publications' || view === 'publication';
   const isCommunities = view === 'communities' || view === 'community';
   const notFound = view === 'notFound';
-  const mainId = isHome ? 'main-content' : isAgenda ? 'agenda-main' : isCommunities ? 'communities-main' : notFound ? 'not-found-main' : 'legal-main';
+  const mainId = isHome ? 'main-content' : isAgenda ? 'agenda-main' : isLiturgy ? 'liturgy-main' : isPublications ? 'publications-main' : isCommunities ? 'communities-main' : notFound ? 'not-found-main' : 'legal-main';
 
   return <div className="site-page public-site">
     <a className="skip-link" href={`#${mainId}`}>Pular para o conteúdo</a>
@@ -280,6 +307,8 @@ export default function App() {
           <a href={isHome ? '#comunidade' : '/#comunidade'} onClick={closeMenu}>A paróquia</a>
           <RouteLink to="communities" navigate={setView} onNavigate={closeMenu} aria-current={isCommunities ? 'page' : undefined}>Comunidades</RouteLink>
           <RouteLink to="agenda" navigate={setView} onNavigate={closeMenu} aria-current={isAgenda ? 'page' : undefined}>Agenda do mês</RouteLink>
+          <RouteLink to="liturgy" navigate={setView} onNavigate={closeMenu} aria-current={isLiturgy ? 'page' : undefined}>Liturgia Diária</RouteLink>
+          <RouteLink to="publications" navigate={setView} onNavigate={closeMenu} aria-current={isPublications ? 'page' : undefined}>Notícias e avisos</RouteLink>
           <a href={isHome ? '#contribua' : '/#contribua'} onClick={closeMenu}>Dízimo e doações</a>
           <div className="public-access">
             <RouteLink className="button button--primary button--small" to="member" navigate={setView} onNavigate={closeMenu}><Icon name="user" size={17} />Área do fiel</RouteLink>
@@ -328,6 +357,9 @@ export default function App() {
         </div>
       </section>
 
+      <Suspense fallback={null}><LiturgyPreview onOpen={() => setView('liturgy')} /></Suspense>
+      <Suspense fallback={null}><PublicationTeasers /></Suspense>
+
       <section id="contribua" className="public-contributions" aria-labelledby="contribution-title" tabIndex="-1">
         <div className="shell public-contributions__layout">
           <div className="public-contributions__guide">
@@ -348,7 +380,13 @@ export default function App() {
     </main>}
 
     {isAgenda && <main id={mainId} tabIndex="-1"><MonthlyAgenda onBack={() => setView('site')} /></main>}
+    {isLiturgy && <main id={mainId} tabIndex="-1">
+      <Suspense fallback={<p className="shell" role="status">Carregando a Liturgia Diária…</p>}><Liturgy /></Suspense>
+    </main>}
     {isCommunities && <Communities slug={view === 'community' ? window.location.pathname.split('/')[2] : undefined} mainId={mainId} />}
+    {isPublications && <Suspense fallback={<main id={mainId} tabIndex="-1" className="shell"><p role="status">Carregando publicações…</p></main>}>
+      <Publications mainId={mainId} slug={view === 'publication' ? window.location.pathname.split('/')[2] : undefined} />
+    </Suspense>}
     {notFound && <main id={mainId} className="legal-page public-not-found" tabIndex="-1">
       <div className="shell legal-content">
         <p className="public-page-label">Erro 404</p>
@@ -357,7 +395,7 @@ export default function App() {
         <RouteLink className="button button--primary" to="site" navigate={setView}>Voltar ao início <Icon name="arrowRight" size={17} /></RouteLink>
       </div>
     </main>}
-    {!isHome && !isAgenda && !isCommunities && !notFound && <LegalPages page={view} onBack={() => setView('site')} />}
+    {!isHome && !isAgenda && !isLiturgy && !isPublications && !isCommunities && !notFound && <LegalPages page={view} onBack={() => setView('site')} />}
     <SiteFooter navigate={setView} onCookieSettings={() => changeCookieChoice(null)} />
     {!cookieChoice && <CookieBanner onChoice={changeCookieChoice} navigate={setView} />}
   </div>;
@@ -378,6 +416,8 @@ function SiteFooter({ navigate, onCookieSettings }) {
         <h2>Acesso rápido</h2>
         <RouteLink to="agenda" navigate={navigate}>Agenda paroquial</RouteLink>
         <RouteLink to="communities" navigate={navigate}>Comunidades</RouteLink>
+        <RouteLink to="liturgy" navigate={navigate}>Liturgia Diária</RouteLink>
+        <RouteLink to="publications" navigate={navigate}>Notícias e avisos</RouteLink>
         <RouteLink to="member" navigate={navigate}>Portal do fiel</RouteLink>
       </nav>
     </div>

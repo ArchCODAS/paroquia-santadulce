@@ -12,6 +12,8 @@ export function parseDonationAmount(input) {
 export const idempotencyRequestMatches = (donation, input, memberId) => donation.kind === input.kind
   && Number(donation.amount) === input.amount
   && donation.memberId === memberId
+  && (donation.originCommunityId || null) === (memberId ? (donation.originCommunityId || null) : (input.communityId || null))
+  && (donation.destinationCommunityId || null) === (input.destinationCommunityId || null)
   && (memberId || (donation.donorName === input.nome && donation.donorEmail === input.email && donation.donorPhone === input.telefone));
 
 export function donationTransitionError(currentStatus, nextStatus) {

@@ -154,6 +154,11 @@ test('integração HTTP com banco local e entrega SMS isolada', options, async (
     assert.equal(created.status, 201);
     userIds.push(created.body.user.id);
     assert.equal(created.body.user.role, Role.SECRETARY);
+    const defaultAccess = await request('/admin/users', { method: 'POST', token: adminToken,
+      body: { nome: 'Secretaria Padrão', email: emailFor('equipe-padrao'), senha: password } });
+    assert.equal(defaultAccess.status, 201);
+    userIds.push(defaultAccess.body.user.id);
+    assert.equal(defaultAccess.body.user.role, Role.SECRETARY);
     const list = await request('/admin/users', { token: adminToken });
     assert.ok(list.body.some((user) => user.id === created.body.user.id && user.role === Role.SECRETARY));
     assert.ok(list.body.every((user) => user.role !== Role.MEMBER));
@@ -187,6 +192,58 @@ test('integração HTTP com banco local e entrega SMS isolada', options, async (
     const audits = await prisma.auditLog.findMany({ where: { entityType: 'AgendaEvent', entityId: id } });
     assert.equal(audits.length, 4);
     assert.ok(audits.every((audit) => audit.actorId === staff.id));
+  });
+
+  await t.test('duas sessões da equipe preservam a edição anterior na agenda e no cadastro de comunidade', async () => {
+    const eventResponse = await request('/admin/agenda', {
+      method: 'POST', token: staffToken,
+      body: { startsAt: '2027-01-10T18:30', title: 'Celebração de teste', celebrant: 'Equipe de teste', externalName: 'Espaço de teste', externalAddress: 'Rua de Teste, 15', published: false },
+    });
+    assert.equal(eventResponse.status, 201);
+    const { id } = eventResponse.body.event;
+    eventIds.push(id);
+    const eventPath = `/admin/agenda/${id}`;
+    const agenda = async (token) => (await request('/admin/agenda', { token })).body.find((item) => item.id === id);
+    const sessionA = await agenda(staffToken);
+    const sessionB = await agenda(adminToken);
+    assert.equal(sessionA.updatedAt, sessionB.updatedAt);
+
+    const invalid = await request(eventPath, { method: 'PATCH', token: staffToken, body: { title: 'Título de teste', expectedUpdatedAt: '2027-02-30T12:00:00.000Z' } });
+    assert.equal(invalid.status, 400);
+    const eventEdits = await Promise.all([
+      request(eventPath, { method: 'PATCH', token: staffToken, body: { title: 'Celebração revisada', expectedUpdatedAt: sessionA.updatedAt } }),
+      request(eventPath, { method: 'PATCH', token: adminToken, body: { notes: 'Programação da equipe', expectedUpdatedAt: sessionB.updatedAt } }),
+    ]);
+    assert.deepEqual(eventEdits.map(({ status }) => status).sort(), [200, 409]);
+    const firstEvent = eventEdits.find(({ status }) => status === 200).body.event;
+    assert.notEqual(firstEvent.updatedAt, sessionA.updatedAt);
+    assert.deepEqual(await agenda(staffToken), firstEvent);
+    const oldDelete = await request(eventPath, { method: 'DELETE', token: adminToken, body: { expectedUpdatedAt: sessionB.updatedAt } });
+    assert.equal(oldDelete.status, 409);
+    assert.equal(oldDelete.body.code, 'STALE_REVISION');
+    assert.equal((await request(eventPath, { method: 'PATCH', token: adminToken, body: { published: true, expectedUpdatedAt: firstEvent.updatedAt } })).status, 200);
+
+    const communityResponse = await request('/admin/communities', {
+      method: 'POST', token: staffToken, body: { name: 'Capela para edição', slug: `capela-edicao-${randomUUID()}`, type: 'CHAPEL' },
+    });
+    assert.equal(communityResponse.status, 201);
+    communityIds.push(communityResponse.body.id);
+    const communityPath = `/admin/communities/${communityResponse.body.id}`;
+    const [communityA, communityB] = await Promise.all([request(communityPath, { token: staffToken }), request(communityPath, { token: adminToken })]);
+    assert.equal(communityA.body.updatedAt, communityB.body.updatedAt);
+    const firstCommunity = await request(communityPath, {
+      method: 'PATCH', token: staffToken, body: { summary: 'Apresentação atualizada', expectedUpdatedAt: communityA.body.updatedAt },
+    });
+    assert.equal(firstCommunity.status, 200);
+    const secondCommunity = await request(communityPath, {
+      method: 'PATCH', token: adminToken, body: { summary: 'Apresentação anterior', published: true, expectedUpdatedAt: communityB.body.updatedAt },
+    });
+    assert.equal(secondCommunity.status, 409);
+    assert.equal(secondCommunity.body.code, 'STALE_REVISION');
+    const currentCommunity = await request(communityPath, { token: adminToken });
+    assert.equal(currentCommunity.body.summary, 'Apresentação atualizada');
+    assert.equal(currentCommunity.body.published, false);
+    assert.equal(currentCommunity.body.updatedAt, firstCommunity.body.updatedAt);
   });
 
   await t.test('comunidades, horários, matriz única e ciclo de visibilidade da agenda', async () => {

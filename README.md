@@ -14,7 +14,7 @@ pwsh -NoProfile -File scripts/local-db.ps1 -Action Prepare -Database dev
 npm run dev:local
 ```
 
-Abra [o site local](http://127.0.0.1:5173/) ou consulte [a saúde da API](http://127.0.0.1:3000/api/health). O launcher lê `.local/mariadb/dev.env`. O comando `npm run dev` usa a configuração do ambiente e o arquivo `backend/.env`, quando presente. A pasta `.local` contém dados, logs, credenciais e evidências locais e deve permanecer privada.
+Abra [o site local](http://127.0.0.1:5173/) ou consulte [a saúde da API](http://127.0.0.1:3000/api/health). Os comandos `npm run dev` e `npm run dev:local` usam `.local/mariadb/dev.env` e iniciam o MariaDB isolado se estiver parado. Para usar deliberadamente a configuração de `backend/.env` e as variáveis do ambiente, execute `npm run dev -- --configured`. A pasta `.local` contém dados, logs, credenciais e evidências locais e deve permanecer privada.
 
 | Perfil fictício | E-mail |
 | --- | --- |
@@ -57,8 +57,16 @@ Configure o fallback de navegação para `index.html` nas rotas do site. Para re
 
 Publique o HTML e os ativos da mesma compilação. Configure revalidação do HTML e cache de longa duração nos arquivos que têm hash no nome.
 
+O modo Express aplica política de conteúdo às páginas e cache imutável aos arquivos com hash em `assets/`. Quando esse modo serve um build com `VITE_API_URL` de outra origem, configure também `PUBLIC_SITE_API_ORIGIN` com a origem HTTPS da API. Em hospedagem estática, aplique os cabeçalhos equivalentes na borda e habilite HSTS após verificar o TLS.
+
+Em produção, configure o webhook SMS com HTTPS e mantenha seu token fora da URL. A API de criação de acessos usa `SECRETARY` quando o perfil não é informado. A criação de administradores exige o perfil `ADMIN` explícito.
+
 O [relatório técnico](AUDITORIA.md) registra a validação local e os pontos que dependem da configuração de publicação.
 O [relatório do redesign](REDESIGN.md) reúne decisões de interface, comparações de tela e a validação dos fluxos após a mudança visual.
 O [relatório de refinamento da secretaria](REFINAMENTO_SECRETARIA.md) documenta a navegação compacta, o calendário mensal e as melhorias nos fluxos administrativos.
 O [guia do módulo de comunidades](COMUNIDADES.md) explica o cadastro, a integração com a agenda e a configuração de publicação.
+O [relatório da auditoria multiagente](AUDITORIA_RIGOROSA.md) reúne os retestes, as correções e as medições de compatibilidade e desempenho.
+O [guia da Liturgia Diária](LITURGIA.md) descreve a integração, o horário da Bahia e as condições para exibir os textos integrais.
+
+O [guia de Notícias e Avisos](PUBLICACOES.md) descreve a operação editorial, as permissões e a configuração local.
 

@@ -14,7 +14,7 @@ export const validCpf = (cpf) => {
   return digit(9) === Number(value[9]) && digit(10) === Number(value[10]);
 };
 export const publicUser = (user) => ({ id: user.id, nome: user.nome, email: user.email, role: user.role, receberComunicados: user.receberComunicados, createdAt: user.createdAt, emailVerifiedAt: user.emailVerifiedAt, phoneVerifiedAt: user.phoneVerifiedAt });
-export const publicProfile = (user, member = null) => ({ user: { ...publicUser(user), telefone: member?.telefone || '' } });
+export const publicProfile = (user, member = null) => ({ user: { ...publicUser(user), telefone: member?.telefone || '', community: member?.community || null } });
 export const serializeDonation = (donation) => ({ ...donation, amount: Number(donation.amount) });
 export const agendaData = (body) => {
   const startsAt = parseEventDate(body.startsAt);

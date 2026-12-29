@@ -4,6 +4,7 @@ import { localDate, localDateTime } from '../../lib/format';
 import AdminTable from './AdminTable';
 import { AdminListFeedback, AdminPagination, AdminRecordDialog } from './AdminListControls';
 import { auditLabel } from './adminLabels';
+import CommunityTransferManager from './CommunityTransferManager';
 
 const initial = { items: null, loading: false, error: '' };
 const pageSize = 10;
@@ -15,7 +16,7 @@ const pageItems = (items, page) => items.slice((page - 1) * pageSize, page * pag
 function detailFields({ type, item }) {
   if (type === 'member') {
     return [
-      ['Nome', item.nome], ['E-mail', item.email || null], ['Telefone', item.telefone || null],
+      ['Nome', item.nome], ['E-mail', item.email || null], ['Telefone', item.telefone || null], ['Comunidade de origem', item.community?.name || 'Não informada'],
       ['Cadastro desde', localDate(item.createdAt)], ['Contribuições', item._count.donations],
     ];
   }
@@ -31,6 +32,8 @@ export default function AdminTools({ token, administrator }) {
   const [memberOrder, setMemberOrder] = useState('asc');
   const [memberPage, setMemberPage] = useState(1);
   const [members, setMembers] = useState(initial);
+  const [communities, setCommunities] = useState([]);
+  const [communityFilter, setCommunityFilter] = useState('');
   const [auditQuery, setAuditQuery] = useState('');
   const [auditPage, setAuditPage] = useState(1);
   const [logs, setLogs] = useState(initial);
@@ -40,6 +43,11 @@ export default function AdminTools({ token, administrator }) {
   useEffect(() => {
     const active = requests.current;
     return () => Object.values(active).forEach((request) => request.abort());
+  }, [token]);
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest('/admin/communities/options', { headers: authHeaders(token), signal: controller.signal }).then((items) => { if (!controller.signal.aborted) setCommunities(items); }).catch(() => {});
+    return () => controller.abort();
   }, [token]);
 
   const load = async (key, path, setResult) => {
@@ -54,10 +62,11 @@ export default function AdminTools({ token, administrator }) {
       if (!request.signal.aborted) setResult({ items: null, loading: false, error: error.message });
     }
   };
-  const searchMembers = (term) => {
+  const searchMembers = (term, selectedCommunity = communityFilter) => {
     setRequestedQuery(term);
     setMemberPage(1);
-    void load('members', `/admin/members?q=${encodeURIComponent(term)}`, setMembers);
+    const queryString = new URLSearchParams({ q: term, ...(selectedCommunity ? { communityId: selectedCommunity } : {}) });
+    void load('members', `/admin/members?${queryString}`, setMembers);
   };
   const search = (event) => {
     event.preventDefault();
@@ -78,6 +87,7 @@ export default function AdminTools({ token, administrator }) {
 
   const memberColumns = [
     { key: 'nome', label: 'Nome', render: ({ nome }) => <strong>{nome}</strong> },
+    { key: 'community', label: 'Comunidade', render: ({ community }) => community?.name || 'Não informada' },
     { key: 'createdAt', label: 'Cadastro desde', render: ({ createdAt }) => <time dateTime={createdAt}>{localDate(createdAt)}</time> },
     { key: 'donations', label: 'Contribuições', render: ({ _count }) => _count.donations },
     { key: 'actions', label: 'Ações', align: 'actions', render: (item) => <button className="admin-row-button admin-row-button--detail" type="button" disabled={members.loading} onClick={() => openDetail('member', item)}>Detalhes</button> },
@@ -100,6 +110,7 @@ export default function AdminTools({ token, administrator }) {
       <form className="admin-operation-filters" onSubmit={search}>
         <div className="admin-filter-line admin-filter-line--search">
           <label className="field"><span>Buscar membros por nome, e-mail ou telefone</span><input type="search" maxLength="100" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, e-mail ou telefone" /></label>
+          <label className="field"><span>Comunidade de origem</span><select value={communityFilter} onChange={(event) => { setCommunityFilter(event.target.value); if (members.items) searchMembers(query.trim(), event.target.value); }}><option value="">Todas</option>{communities.map((community) => <option value={community.id} key={community.id}>{community.name}</option>)}</select></label>
           <div className="admin-filter-actions">
             {(query || members.items || members.error) && <button className="button button--ghost" type="button" onClick={clearMemberSearch}>Limpar busca</button>}
             <button className="button button--primary" type="submit" disabled={members.loading}>{members.loading ? 'Buscando…' : 'Buscar'}</button>
@@ -118,6 +129,8 @@ export default function AdminTools({ token, administrator }) {
         <AdminPagination label="Paginação de membros" page={memberPage} total={sortedMembers.length} totalPages={Math.ceil(sortedMembers.length / pageSize)} onPageChange={setMemberPage} busy={members.loading} />
       </>}
     </section>
+
+    <CommunityTransferManager token={token} />
 
     {administrator && <section className="admin-panel admin-operation-section" aria-labelledby="audit-title">
       <div className="admin-panel__head admin-operation-head"><h2 id="audit-title">Auditoria</h2>

@@ -83,10 +83,11 @@ Object.assign(process.env, {
   SMTP_FROM: 'audit@example.test',
   SMS_WEBHOOK_URL: `http://${host}:${callbackPort}/sms`,
   SMS_WEBHOOK_TOKEN: password,
-  PUBLIC_SITE_ORIGIN: process.env.E2E_PREVIEW === '1' ? 'http://127.0.0.1:33081' : '',
+  PUBLIC_SITE_ORIGIN: process.env.E2E_PREVIEW === '1' ? `http://${host}:33080` : '',
 });
 const { app } = await import('../backend/server.js');
 const { prisma } = await import('../backend/src/db.js');
+const { resetAuthRequestRateLimitForTests } = await import('../backend/src/services/auth-request-rate-limit.js');
 
 // Remove somente registros que a própria suíte cria na base exclusiva de navegador.
 const registrationEmails = ['cadastro-e2e@example.test', 'telefone-e2e@example.test', 'acesso-e2e@example.test'];
@@ -111,10 +112,22 @@ await prisma.$transaction(async (tx) => {
       pixCode: process.env.PIX_KEY,
     })),
   });
-});
+}, { timeout: 30_000 });
 
 // Caixa de entrada local só é conectada ao servidor de teste, sem alterar a API da aplicação.
 const apiServer = createServer((req, res) => {
+  if (req.method === 'POST' && req.url === '/__e2e/reset-auth-window') {
+    resetAuthRequestRateLimitForTests();
+    return res.writeHead(204).end();
+  }
+  if (req.method === 'GET' && /^\/api\/liturgia\/(?:hoje|\d{4}-\d{2}-\d{2})(?:\?|$)/.test(req.url)) {
+    const origin = req.headers.origin;
+    res.writeHead(404, {
+      'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+      ...([`http://${host}:33080`, `http://${host}:33081`].includes(origin) ? { 'Access-Control-Allow-Origin': origin } : {}),
+    }).end(JSON.stringify({ code: 'LITURGY_NOT_FOUND', error: 'Data sem liturgia na base de testes.' }));
+    return;
+  }
   if (req.method === 'GET' && req.url.startsWith('/__e2e/messages?')) {
     const query = new URL(req.url, 'http://127.0.0.1').search;
     fetch(`http://${host}:${callbackPort}/messages${query}`)

@@ -3,6 +3,15 @@ const port = Number(process.env.PORT || 3000);
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET deve ter ao menos 32 caracteres.');
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT deve ser um número entre 1 e 65535.');
 
+const smsWebhookUrl = process.env.SMS_WEBHOOK_URL;
+if (smsWebhookUrl && process.env.NODE_ENV === 'production') {
+  let parsed;
+  try { parsed = new URL(smsWebhookUrl); } catch { /* The configuration error below omits the URL. */ }
+  if (parsed?.protocol !== 'https:' || parsed.username || parsed.password) {
+    throw new Error('SMS_WEBHOOK_URL requer um endereço HTTPS sem credenciais na URL em produção.');
+  }
+}
+
 export const config = {
   port,
   host: process.env.HOST || '0.0.0.0',
@@ -17,7 +26,7 @@ export const config = {
     password: process.env.SMTP_PASSWORD,
     from: process.env.SMTP_FROM,
   },
-  sms: { webhookUrl: process.env.SMS_WEBHOOK_URL, token: process.env.SMS_WEBHOOK_TOKEN },
+  sms: { webhookUrl: smsWebhookUrl, token: process.env.SMS_WEBHOOK_TOKEN },
 };
 
 export const smtpConfigured = Boolean(config.smtp.host && config.smtp.user && config.smtp.password && config.smtp.from);

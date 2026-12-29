@@ -13,8 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node --env-file=.env prisma/seed.js",
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "node --env-file=.env.unit --test test/donation-security.test.js test/communities.test.js",
-    "test:integration": "node --env-file=.env.unit --env-file-if-exists=../.local/mariadb/test.env --env-file-if-exists=.env.test --test test/integration.test.js test/database.test.js",
+    "test:unit": "node --env-file=.env.unit --test test/donation-security.test.js test/communities.test.js test/liturgy.test.js test/publications.test.js",
+    "test:integration": "node --env-file=.env.unit --env-file-if-exists=../.local/mariadb/test.env --env-file-if-exists=.env.test --test test/integration.test.js test/database.test.js test/liturgy-http.test.js test/publications-http.test.js test/mass-intentions-http.test.js test/community-membership-http.test.js test/member-requests-http.test.js",
     "monitor": "node --env-file=.env scripts/monitor.js",
     "backup:db": "node --env-file=.env scripts/backup.js"
   },
@@ -24,7 +24,8 @@
     "cors": "^2.8.5",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.2",
-    "nodemailer": "^10.6.2"
+    "nodemailer": "^10.6.2",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "prisma": "^5.13.0"

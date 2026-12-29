@@ -5,6 +5,7 @@ import { authenticateOptional } from '../middleware/auth.js';
 import { normalizeEmail, normalizeText, validEmail, validName, validPhone } from '../utils.js';
 import { donationRateLimit } from '../services/donation-rate-limit.js';
 import { idempotencyRequestMatches, isDonationKind, parseDonationAmount } from '../services/donation-rules.js';
+import { validId } from '../services/communities.js';
 
 const router = Router();
 const responseFor = (donation, status = 201) => ({
@@ -24,9 +25,13 @@ router.post('/donations/pix', donationRateLimit, authenticateOptional, async (re
     telefone: normalizeText(req.body.telefone),
     amount: parseDonationAmount(req.body.amount),
     kind: req.body.kind,
+    communityId: normalizeText(req.body.communityId),
+    destinationCommunityId: normalizeText(req.body.destinationCommunityId),
   };
   const idempotencyKey = normalizeText(req.get('Idempotency-Key'));
   let memberId = null;
+  let originCommunityId = input.communityId || null;
+  let destinationCommunityId = input.destinationCommunityId || null;
 
   try {
     if (!isDonationKind(input.kind)) return res.status(400).json({ error: 'Informe o tipo de contribuição: TITHE ou DONATION.' });
@@ -41,9 +46,10 @@ router.post('/donations/pix', donationRateLimit, authenticateOptional, async (re
     let donorEmail = input.email;
     let donorPhone = input.telefone;
     if (req.user?.role === Role.MEMBER) {
-      const member = await prisma.member.findUnique({ where: { userId: req.user.id }, select: { id: true } });
+      const member = await prisma.member.findUnique({ where: { userId: req.user.id }, select: { id: true, communityId: true } });
       if (!member) return res.status(409).json({ error: 'Não foi possível localizar o cadastro vinculado à sua conta. Entre em contato com a secretaria.' });
       memberId = member.id;
+      originCommunityId = member.communityId || null;
       donorName = null; donorEmail = null; donorPhone = null;
     } else {
       const hasEmail = input.email.length > 0;
@@ -51,6 +57,12 @@ router.post('/donations/pix', donationRateLimit, authenticateOptional, async (re
       if (!validName(input.nome) || (!hasEmail && !hasPhone) || (hasEmail && !validEmail(input.email)) || (hasPhone && !validPhone(input.telefone))) {
         return res.status(400).json({ error: 'Informe seu nome e um e-mail ou telefone válido para contato.' });
       }
+    }
+    if ((originCommunityId && !validId(originCommunityId)) || (destinationCommunityId && !validId(destinationCommunityId))) return res.status(400).json({ error: 'Comunidade inválida.' });
+    const communityIds = [originCommunityId, destinationCommunityId].filter(Boolean);
+    if (communityIds.length) {
+      const active = await prisma.community.findMany({ where: { id: { in: communityIds }, status: 'ACTIVE', published: true }, select: { id: true } });
+      if (active.length !== new Set(communityIds).size) return res.status(400).json({ error: 'A comunidade selecionada não está disponível.' });
     }
 
     const existing = await prisma.donation.findUnique({ where: { idempotencyKey } });
@@ -70,6 +82,8 @@ router.post('/donations/pix', donationRateLimit, authenticateOptional, async (re
       donorName,
       donorEmail,
       donorPhone,
+      originCommunityId,
+      destinationCommunityId,
     } });
     const result = responseFor(donation);
     return res.status(result.status).json(result.body);

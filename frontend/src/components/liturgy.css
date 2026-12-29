@@ -1,0 +1,222 @@
+.liturgy-page {
+  color: var(--ds-ink);
+  background: var(--ds-paper);
+  padding-block: clamp(1.25rem, 5vw, 4rem) clamp(3rem, 8vw, 7rem);
+}
+
+.liturgy-shell { max-width: 74rem; }
+.liturgy-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.45rem; }
+.liturgy-main-column, .liturgy-sidebar { min-inline-size: 0; }
+.liturgy-sidebar { border-top: 1px solid var(--ds-line); }
+.liturgy-calendar-panel { padding-block: .85rem; }
+.liturgy-calendar-panel summary { min-block-size: 2.75rem; padding-block: .55rem; cursor: pointer; font-weight: 700; }
+.liturgy-calendar { max-inline-size: 20rem; margin-block: .35rem 0; }
+.liturgy-calendar__nav, .liturgy-font-buttons { display: flex; gap: .35rem; margin-block: .4rem; }
+.liturgy-calendar__nav { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; align-items: start; }
+.liturgy-calendar__jump { position: relative; text-align: center; }
+.liturgy-calendar__jump summary { list-style: none; font-size: 1rem; }
+.liturgy-calendar__jump summary::first-letter { text-transform: uppercase; }
+.liturgy-calendar__jump summary::after { content: ' ▾'; color: var(--ds-muted); }
+.liturgy-calendar__jump > div { position: absolute; z-index: 2; inset-inline: -1rem; display: flex; gap: .5rem; padding: .7rem; background: var(--ds-paper); border: 1px solid var(--ds-line); border-radius: 6px; text-align: start; }
+.liturgy-calendar__jump label { min-inline-size: 0; font-size: .82rem; }
+.liturgy-calendar__jump label:first-child { flex: 1; }
+.liturgy-calendar__jump select { width: 100%; min-block-size: 2.5rem; margin-top: .2rem; font: inherit; color: var(--ds-ink); background: var(--ds-paper); }
+.liturgy-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .14rem; text-align: center; }
+.liturgy-calendar__grid abbr { font-size: .77rem; font-weight: 650; text-decoration: none; padding-block: .5rem; }
+.liturgy-sidebar :is(.liturgy-calendar button, .liturgy-font-buttons button) {
+  min-block-size: 2.35rem; padding: .15rem; border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: var(--ds-petrol-deep); cursor: pointer; font: inherit;
+}
+.liturgy-sidebar :is(.liturgy-calendar__nav button, .liturgy-font-buttons button) { min-inline-size: 2.75rem; border-color: var(--ds-line); padding-inline: .52rem; }
+.liturgy-sidebar .liturgy-calendar__nav button { font-size: 1.25rem; min-block-size: 2.75rem; }
+.liturgy-calendar__grid button { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.liturgy-sidebar .liturgy-calendar button[data-adjacent] { color: var(--ds-muted); }
+.liturgy-sidebar .liturgy-calendar__reset { display: block; margin-inline: auto; text-decoration: underline; text-underline-offset: .2em; }
+.liturgy-sidebar :is(.liturgy-calendar button, .liturgy-font-buttons button):hover:enabled { background: var(--ds-subtle); }
+.liturgy-sidebar .liturgy-calendar button[aria-current='date'] { border-color: var(--ds-gold); font-weight: 750; }
+.liturgy-sidebar .liturgy-calendar button[aria-pressed='true'] { background: var(--ds-petrol-deep); color: white; }
+.liturgy-sidebar .liturgy-calendar button[data-missing] { text-decoration: line-through; }
+.liturgy-sidebar :is(.liturgy-calendar button, .liturgy-font-buttons button):disabled { opacity: .48; cursor: default; }
+.liturgy-page :is(button, summary, input, select, a):focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 3px; }
+.liturgy-tools { padding-block: 1.25rem .85rem; }
+.liturgy-font-buttons { display: inline-flex; gap: 0; border: 1px solid var(--ds-line); border-radius: 6px; }
+.liturgy-sidebar .liturgy-font-buttons button { min-block-size: 2.75rem; border: 0; border-radius: 0; }
+.liturgy-sidebar .liturgy-font-buttons button + button { border-inline-start: 1px solid var(--ds-line); }
+.liturgy-font-buttons button[aria-pressed='true'] { background: var(--ds-subtle); font-weight: 750; }
+.liturgy-tools p, .liturgy-contents p { font-size: var(--ds-small); font-weight: 700; }
+.liturgy-tools p span { color: var(--ds-muted); font-weight: 450; margin-inline-start: .4rem; }
+.liturgy-breadcrumb,
+.liturgy-heading,
+.liturgy-preview { color: var(--ds-muted); }
+
+.liturgy-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .65rem;
+  font-size: var(--ds-small);
+}
+
+.liturgy-page :is(p, h1, h2, h3),
+.liturgy-preview p { overflow-wrap: anywhere; }
+
+.liturgy-page :is(h1, h2, h3),
+.liturgy-preview :is(h2, h3) {
+  color: var(--ds-petrol-deep);
+  font-family: var(--ds-serif);
+  font-weight: 500;
+  line-height: 1.12;
+}
+
+.liturgy-heading { padding-block: clamp(1.8rem, 4vw, 3.25rem) clamp(1.3rem, 4vw, 2.5rem); }
+.liturgy-heading h1 { font-size: clamp(2.5rem, 5vw, 3rem); letter-spacing: -.025em; }
+.liturgy-heading p:last-child { margin-top: .75rem; font-size: clamp(1rem, 2.2vw, 1.15rem); }
+
+.liturgy-kicker {
+  margin-bottom: .5rem;
+  color: var(--ds-gold);
+  font-size: var(--ds-small);
+  font-weight: 650;
+}
+
+.liturgy-controls {
+  flex: none;
+}
+.liturgy-date-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem 1rem; }
+.liturgy-date-tools { border-bottom: 1px solid var(--ds-line); padding-bottom: .75rem; }
+.liturgy-date-tools__actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; }
+.liturgy-date-jump, .liturgy-share__options { position: relative; }
+.liturgy-date-jump > .field, .liturgy-share__options > div { position: absolute; z-index: 3; inset-inline-start: 0; width: max-content; max-width: min(14rem, 70vw); padding: .75rem; border: 1px solid var(--ds-line); border-radius: 6px; background: var(--ds-paper); }
+.liturgy-date-jump > .field { inset-inline-start: auto; inset-inline-end: 0; }
+.liturgy-date-tools__actions > button, .liturgy-date-jump > summary, .liturgy-share__options > summary { min-height: 2.75rem; padding: .45rem .65rem; font-size: .85rem; }
+.liturgy-date-jump > summary, .liturgy-share__options > summary { cursor: pointer; align-content: center; color: var(--ds-petrol-deep); }
+
+.liturgy-controls__date { max-inline-size: 15rem; min-inline-size: 0; }
+.liturgy-controls__date input, .liturgy-share__link input { min-inline-size: 0; max-inline-size: 100%; }
+.liturgy-controls__buttons, .liturgy-share { display: flex; flex-wrap: wrap; gap: .45rem; }
+.liturgy-controls__buttons button { padding-inline: .48rem; font-size: .83rem; }
+.liturgy-selected-date { color: var(--ds-gold); font-weight: 650; }
+.liturgy-selected-date::first-letter, .liturgy-kicker:first-letter { text-transform: uppercase; }
+
+.liturgy-celebration {
+  margin-block: .65rem 1.1rem;
+  padding-block: 0 1.25rem;
+  border-bottom: 1px solid var(--ds-line);
+}
+
+.liturgy-celebration h2 { font-size: clamp(1.75rem, 3.6vw, 2.25rem); }
+.liturgy-celebration__meta { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; margin-top: .7rem; font-size: var(--ds-small); }
+.liturgy-celebration__meta:empty { display: none; }
+
+.liturgy-color {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--ds-ink);
+  font-size: var(--ds-small);
+}
+
+.liturgy-color__sample {
+  inline-size: .82rem;
+  block-size: .82rem;
+  flex: none;
+  border: 1px solid #5a5e55;
+  border-radius: 50%;
+  background-color: var(--liturgy-color, var(--ds-subtle));
+}
+
+.liturgy-color[data-color="green"] { --liturgy-color: #3b694a; }
+.liturgy-color[data-color="white"] { --liturgy-color: #fff; }
+.liturgy-color[data-color="red"] { --liturgy-color: #a83a42; }
+.liturgy-color[data-color="violet"] { --liturgy-color: #70467b; }
+.liturgy-color[data-color="rose"] { --liturgy-color: #e3a7bb; }
+
+.liturgy-note,
+.liturgy-credits { color: var(--ds-muted); }
+
+.liturgy-note { margin-block: .55rem; font-size: var(--ds-small); }
+.liturgy-breadcrumb a,
+.liturgy-note a,
+.liturgy-credits a,
+.liturgy-contents a { text-decoration: underline; text-underline-offset: .22em; color: var(--ds-petrol); }
+
+.liturgy-contents { padding-block: .85rem; border-bottom: 1px solid var(--ds-line); }
+.liturgy-contents ul { display: flex; flex-wrap: wrap; column-gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.liturgy-contents a { min-block-size: 2.75rem; display: flex; align-items: center; padding-inline: .55rem; font-size: var(--ds-small); text-decoration: none; border-inline-start: 2px solid transparent; }
+.liturgy-contents a:hover, .liturgy-contents a[aria-current] { background: var(--ds-subtle); }
+.liturgy-contents a[aria-current] { border-inline-start-color: var(--ds-gold); font-weight: 700; }
+.liturgy-references { padding-block: 1rem; border-bottom: 1px solid var(--ds-line); }
+.liturgy-references h3 { font-size: 1.35rem; }
+.liturgy-references dl { margin: .6rem 0 0; }
+.liturgy-references dl > div { display: grid; grid-template-columns: minmax(7rem, .4fr) minmax(0, 1fr); gap: .6rem; padding-block: .37rem; }
+.liturgy-references dt { color: var(--ds-muted); font-size: .92em; }
+.liturgy-references dd { margin: 0; overflow-wrap: anywhere; }
+.liturgy-references a { color: var(--ds-petrol-deep); text-decoration: underline; text-underline-offset: .2em; }
+.liturgy-section { margin-block: clamp(1.5rem, 5vw, 3rem); }
+.liturgy-article { font-size: var(--reading-size, 1.125rem); }
+.liturgy-article[data-font='0'] { --reading-size: 1rem; }
+.liturgy-article[data-font='2'] { --reading-size: 1.3125rem; }
+.liturgy-article[data-font='3'] { --reading-size: 1.5rem; }
+.liturgy-section h2 { font-size: clamp(1.625rem, 4vw, 1.875rem); scroll-margin-block-start: 6rem; }
+.liturgy-section h3 { font-size: clamp(1.3125rem, 3vw, 1.5rem); margin-bottom: .5rem; scroll-margin-block-start: 6rem; }
+.liturgy-reading-group { padding-block: 1rem; border-bottom: 1px solid var(--ds-line); }
+.liturgy-reading-group + .liturgy-reading-group { padding-top: 1.2rem; }
+.liturgy-reading + .liturgy-reading { margin-top: .9rem; }
+.liturgy-reference { color: var(--ds-gold); font-size: .9375rem; font-weight: 650; }
+.liturgy-reading-title, .liturgy-refrain, .liturgy-reading-text { font-family: var(--ds-serif); }
+.liturgy-reading-title { margin-top: .45rem; font-style: italic; }
+.liturgy-refrain { margin-block: .65rem; padding-inline-start: .7rem; border-inline-start: 2px solid var(--ds-gold); white-space: pre-wrap; font-weight: 600; }
+.liturgy-reading-text { max-inline-size: 65ch; white-space: pre-wrap; line-height: 1.78; margin-top: .75rem; }
+.liturgy-verse { color: var(--ds-gold); font: 650 .72em/0 var(--ds-sans); margin-inline-end: .18em; }
+.liturgy-reading-group[data-reading='aclamacao'] .liturgy-reading-text { font-style: italic; }
+.liturgy-credits { padding-block: 1rem; border-top: 1px solid var(--ds-line); font-size: var(--ds-small); }
+.liturgy-credits p + p { margin-top: .3rem; }
+.liturgy-message { margin-block: 1rem; }
+.liturgy-message :is(button, a) { margin: .5rem .5rem 0 0; }
+.liturgy-share__link, .liturgy-share__status { flex-basis: 100%; }
+.liturgy-share__status:empty { margin: 0; }
+.liturgy-share { padding-block: .55rem; column-gap: .75rem; }
+.liturgy-share__options > div { display: grid; }
+.liturgy-share__options :is(button, a) { min-height: 2.75rem; align-content: center; padding-inline: .45rem; background: transparent; border: 0; color: var(--ds-petrol-deep); font: inherit; text-align: start; cursor: pointer; }
+.liturgy-share__options :is(button, a):hover { background: var(--ds-subtle); }
+
+@media (min-width: 850px) {
+  .liturgy-layout { grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 20rem); gap: clamp(2rem, 4vw, 3.5rem); }
+  .liturgy-main-column { grid-column: 1; grid-row: 1; border-top: 1px solid var(--ds-line); padding-top: 1.2rem; }
+  .liturgy-sidebar { grid-column: 2; grid-row: 1; align-self: start; padding-inline-start: clamp(.8rem, 2vw, 1.55rem); border-inline-start: 1px solid var(--ds-line); }
+  .liturgy-contents ul { display: block; }
+}
+
+@media (max-width: 849px) {
+  .liturgy-sidebar .liturgy-calendar__grid button { min-block-size: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.liturgy-page) { scroll-behavior: smooth; }
+  .liturgy-sidebar :is(button, .liturgy-contents a) { transition: background-color 150ms, color 150ms; }
+}
+
+.liturgy-preview { padding-block: clamp(1.7rem, 5vw, 3.25rem); border-top: 1px solid var(--ds-line); }
+.liturgy-preview__layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1.35rem 3rem; }
+.liturgy-preview h2 { font-size: clamp(1.9rem, 4.5vw, 3.25rem); margin-bottom: .7rem; }
+.liturgy-preview h3 { font-size: clamp(1.3rem, 3.2vw, 1.85rem); margin-bottom: .35rem; }
+.liturgy-preview__summary { align-self: center; }
+.liturgy-preview__references { margin-top: .4rem; }
+.liturgy-preview__references strong { color: var(--ds-ink); margin-inline-end: .15rem; }
+
+@media (max-width: 620px) {
+  .liturgy-preview__layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  body:has(.liturgy-page) :is(.site-header, .site-footer, .skip-link, .cookie-banner, .liturgy-breadcrumb, .liturgy-sidebar, .liturgy-controls) { display: none; }
+  .liturgy-page { padding: 0; background: white; color: black; font-size: 11pt; }
+  .liturgy-layout { display: block; }
+  .liturgy-article[data-font] { font-size: 11pt; }
+  .liturgy-shell { width: 100%; max-width: none; }
+  .liturgy-heading { padding-block: 0 .75rem; }
+  .liturgy-heading h1 { font-size: 25pt; }
+  .liturgy-celebration h2, .liturgy-section h2 { font-size: 17pt; }
+  .liturgy-section h3 { font-size: 13pt; }
+  .liturgy-section :is(h2, h3) { break-after: avoid; }
+  .liturgy-reading-text { max-inline-size: none; widows: 3; orphans: 3; }
+}

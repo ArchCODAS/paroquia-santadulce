@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import { dateTimeInput, localDate, localDateTime } from '../lib/format';
 import { communityPath, communityTypes, directions, eventKinds, hasCoordinates, massFrequencies, placeAddress, weekdays } from '../lib/communities';
 import { institutionalInfo } from '../lib/institutional-info';
+import { bahiaDateKey, liturgicalPath } from '../lib/liturgical-date';
+import LiturgyEventLink from './LiturgyEventLink';
 import Icon from './ui/Icon';
 import './communities.css';
+
+const PublicationTeasers = lazy(() => import('./Publications').then(({ PublicationTeasers }) => ({ default: PublicationTeasers })));
 
 function useCommunityData(slug) {
   const [result, setResult] = useState({ key: null });
@@ -119,7 +123,9 @@ function Location({ item }) {
 function EventList({ title, events }) {
   return events.length > 0 && <div className="community-event-group"><h3>{title}</h3><ul className="community-lines">{events.map((event) => <li key={event.id}>
     <time dateTime={event.startsAt}>{localDateTime(event.startsAt)}</time>
-    <div><strong>{event.title}</strong><p>{eventKinds[event.kind]} · {event.celebrant}</p>{event.notes && <p>{event.notes}</p>}</div>
+    <div><strong>{event.title}</strong><p>{eventKinds[event.kind]} · {event.celebrant}</p>{event.notes && <p>{event.notes}</p>}
+      {event.kind === 'MASS' && <LiturgyEventLink date={bahiaDateKey(event.startsAt)} />}
+    </div>
   </li>)}</ul></div>;
 }
 
@@ -154,6 +160,7 @@ function CommunityDetail({ item }) {
       <EventList title="Missas" events={item.events.filter(({ kind }) => kind === 'MASS')} />
       <EventList title="Outros eventos" events={item.events.filter(({ kind }) => kind !== 'MASS')} />
       <a className="public-arrow-link" href={agenda}>Ver na agenda da paróquia <Icon name="arrowRight" size={17} /></a>
+      <p><a className="public-arrow-link" href={liturgicalPath()}>Liturgia de hoje</a></p>
     </section>
     <Location item={item} />
     {(item.phone || item.whatsapp || item.email || item.officeHours || item.additionalInfo) && <section className="community-section community-prose">
@@ -167,6 +174,7 @@ function CommunityDetail({ item }) {
     {gallery.length > 0 && <section className="community-section"><h2>Galeria</h2><div className="community-gallery">
       {gallery.map((photo) => <CommunityPhoto key={photo.url} photo={photo} />)}
     </div></section>}
+    <Suspense fallback={null}><PublicationTeasers community={item.slug} /></Suspense>
     <a className="public-arrow-link community-return" href="/comunidades">Voltar às comunidades <Icon name="arrowRight" size={17} /></a>
   </>;
 }

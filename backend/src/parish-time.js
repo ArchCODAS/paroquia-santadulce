@@ -1,26 +1,28 @@
-const parishClock = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Sao_Paulo',
+const clockFor = (timeZone) => new Intl.DateTimeFormat('en-CA', {
+  timeZone,
   year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
+const parishClock = clockFor('America/Sao_Paulo');
+const bahiaClock = clockFor('America/Bahia');
 
-function parishParts(date) {
-  return Object.fromEntries(parishClock.formatToParts(date)
+function parishParts(date, clock = parishClock) {
+  return Object.fromEntries(clock.formatToParts(date)
     .filter(({ type }) => type !== 'literal')
     .map(({ type, value }) => [type, Number(value)]));
 }
 
-function parishWallClock(utc) {
-  const { year, month, day, hour, minute, second } = parishParts(new Date(utc));
+function parishWallClock(utc, clock) {
+  const { year, month, day, hour, minute, second } = parishParts(new Date(utc), clock);
   return Date.UTC(year, month - 1, day, hour, minute, second, new Date(utc).getUTCMilliseconds());
 }
 
-function fromParishClock(wallClock, allowSkippedTime = false) {
-  const offsets = [wallClock - 86_400_000, wallClock + 86_400_000].map((instant) => parishWallClock(instant) - instant);
+function fromParishClock(wallClock, allowSkippedTime = false, clock = parishClock) {
+  const offsets = [wallClock - 86_400_000, wallClock + 86_400_000].map((instant) => parishWallClock(instant, clock) - instant);
   const candidates = offsets.map((offset) => wallClock - offset).sort((a, b) => a - b);
-  const realTime = candidates.find((instant) => parishWallClock(instant) === wallClock);
+  const realTime = candidates.find((instant) => parishWallClock(instant, clock) === wallClock);
   if (realTime !== undefined) return new Date(realTime);
-  if (allowSkippedTime) return new Date(candidates.find((instant) => parishWallClock(instant) > wallClock));
+  if (allowSkippedTime) return new Date(candidates.find((instant) => parishWallClock(instant, clock) > wallClock));
   return null;
 }
 
@@ -32,29 +34,31 @@ function calendarTimestamp(year, month, day, hour = 0, minute = 0, second = 0, m
   return timestamp;
 }
 
-export function parseEventDate(input) {
+export function parseEventDate(input, clock = parishClock) {
   if (typeof input !== 'string') return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?$/.exec(input);
   if (!match) return null;
   const [, year, month, day, hour, minute, second, ms, zone] = match;
   const timestamp = calendarTimestamp(+year, +month, +day, +hour, +minute, +(second || 0), +(ms || '').padEnd(3, '0'));
   if (timestamp === null) return null;
-  if (!zone) return fromParishClock(timestamp);
+  if (!zone) return fromParishClock(timestamp, false, clock);
   const date = new Date(input);
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
-export function parishDateBoundary(input, endOfDay = false) {
+export function parishDateBoundary(input, endOfDay = false, clock = parishClock) {
   if (typeof input !== 'string') return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
-  if (!match) return parseEventDate(input);
+  if (!match) return parseEventDate(input, clock);
   const [, year, month, day] = match.map(Number);
   const start = calendarTimestamp(year, month, day);
   if (start === null) return null;
-  if (!endOfDay) return fromParishClock(start, true);
-  const nextDay = fromParishClock(start + 86_400_000, true);
+  if (!endOfDay) return fromParishClock(start, true, clock);
+  const nextDay = fromParishClock(start + 86_400_000, true, clock);
   return new Date(nextDay.getTime() - 1);
 }
+
+export const bahiaDateBoundary = (input, endOfDay) => parishDateBoundary(input, endOfDay, bahiaClock);
 
 export function parishMonthBounds(input) {
   let year;

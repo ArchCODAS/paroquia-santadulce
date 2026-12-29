@@ -36,6 +36,12 @@ function CommunityDetails({ item, onClose }) {
   return <AdminRecordDialog title="Detalhes da comunidade" fields={fields} onClose={onClose} />;
 }
 
+function CommunitySummary({ item, onClose }) {
+  return <AdminRecordDialog title={`Indicadores · ${item.community.name}`} fields={[
+    ['Fiéis vinculados', item.members], ['Contribuições de origem', item.contributions.count], ['Valor arrecadado', new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.contributions.total)], ['Intenções solicitadas por fiéis da comunidade', item.intentionsRequested], ['Intenções celebradas nesta comunidade', item.intentionsCelebrated], ['Eventos e celebrações', item.events],
+  ]} onClose={onClose} />;
+}
+
 function CommunityActions({ item, onAction, onOpen, busy }) {
   const choices = item.status === 'ACTIVE' ? [item.published ? 'hide' : 'publish', 'disable', 'archive'] : item.status === 'INACTIVE' ? ['enable', 'archive'] : ['restore'];
   return <>
@@ -51,6 +57,7 @@ function CommunityActions({ item, onAction, onOpen, busy }) {
       <summary className="admin-row-button" aria-label={`Mais ações para ${item.name}`}><span aria-hidden="true">…</span></summary>
       <div className="admin-row-menu__actions">
         <button type="button" className="admin-row-button" disabled={busy} onClick={() => onOpen('detail', item.id)}>Detalhes</button>
+        <button type="button" className="admin-row-button" disabled={busy} onClick={() => onOpen('summary', item.id)}>Indicadores</button>
         {choices.map((choice) => <button type="button" key={choice} className={`admin-row-button${operations[choice].danger ? ' admin-row-button--danger' : ''}`} disabled={busy} onClick={() => onAction(choice, item)}>{operations[choice].label}</button>)}
       </div>
     </details>
@@ -104,19 +111,25 @@ export default function CommunityManager({ token }) {
       const result = await apiRequest(path, { headers: { ...authHeaders(token), 'Content-Type': 'application/json' }, signal: controller.signal, ...options });
       if (!controller.signal.aborted) done(result);
     } catch (failure) {
-      if (!controller.signal.aborted) onError(failure.message);
+      if (!controller.signal.aborted) onError(failure);
     } finally {
       active.current = null;
       if (!controller.signal.aborted) setPending(false);
     }
   };
-  const open = (mode, id) => run(`${end}/${id}`, {}, (item) => (mode === 'edit' ? setEditor({ item }) : setDetail(item)), setItemError);
-  const update = (fields, id) => run(id ? `${end}/${id}` : end, { method: id ? 'PATCH' : 'POST', body: JSON.stringify(fields) }, () => {
+  const open = (mode, id) => run(mode === 'summary' ? `/admin/community-summary/${id}` : `${end}/${id}`, {}, (item) => (mode === 'edit' ? setEditor({ item }) : setDetail(mode === 'summary' ? { summary: item } : item)), (failure) => setItemError(failure.message));
+  const update = (fields, item) => run(item ? `${end}/${item.id}` : end, { method: item ? 'PATCH' : 'POST', body: JSON.stringify({ ...fields, expectedUpdatedAt: item?.updatedAt }) }, () => {
     setEditor(null);
     setConfirm(null);
-    setFeedback(id ? 'Comunidade atualizada.' : 'Comunidade cadastrada.');
+    setFeedback(item ? 'Comunidade atualizada.' : 'Comunidade cadastrada.');
     refresh();
-  }, setError);
+  }, (failure) => {
+    const stale = failure.code === 'STALE_REVISION';
+    if (stale) refresh();
+    const message = stale && editor ? `${failure.message} Seu preenchimento continua aberto. Anote as mudanças antes de fechar e reabrir o formulário.`
+      : stale && confirm ? `${failure.message} Feche esta confirmação e abra a ação pela lista atualizada.` : failure.message;
+    setError(message);
+  });
   const filter = (field, value) => {
     setPage(1);
     setFilters((current) => ({ ...current, [field]: value }));
@@ -154,10 +167,10 @@ export default function CommunityManager({ token }) {
       {data?.items.length > 0 && <><AdminTable label="Lista de comunidades" columns={columns} items={data.items} />
         {data.totalPages > 1 && <AdminPagination label="Paginação de comunidades" page={page} totalPages={data.totalPages} total={data.total} onPageChange={setPage} />}</>}
     </section>
-    {detail && <CommunityDetails item={detail} onClose={() => setDetail(null)} />}
-    {editor && <CommunityEditor item={editor.item} error={error} busy={pending} onClose={() => setEditor(null)} onSave={(fields) => update(fields, editor.item?.id)} />}
+    {detail && (detail.summary ? <CommunitySummary item={detail.summary} onClose={() => setDetail(null)} /> : <CommunityDetails item={detail} onClose={() => setDetail(null)} />)}
+    {editor && <CommunityEditor item={editor.item} error={error} busy={pending} onClose={() => setEditor(null)} onSave={(fields) => update(fields, editor.item)} />}
     {confirm && <ConfirmDialog title={operation.title} action={operation.label} danger={operation.danger} busy={pending} onCancel={() => setConfirm(null)}
-      onConfirm={() => update({ ...operation.patch, contactsAuthorized: confirm.choice === 'publish', confirmUpcoming: Boolean(operation.danger) }, confirm.item.id)}>
+      onConfirm={() => update({ ...operation.patch, contactsAuthorized: confirm.choice === 'publish', confirmUpcoming: Boolean(operation.danger) }, confirm.item)}>
       <p><strong>{confirm.item.name}</strong></p>
       {confirm.choice === 'publish' && <p>Ao publicar, confirme que as informações, fotos e contatos do cadastro podem ser divulgados.</p>}
       {operation.danger && <p>{confirm.item._count.events > 0 ? `Há ${confirm.item._count.events} evento(s) futuro(s) vinculado(s). ` : ''}Os vínculos serão preservados. Revise os eventos afetados na agenda para regularizar o local.</p>}

@@ -10,6 +10,7 @@ import { ensureMailer, sendPasswordResetCode, sendVerificationCode } from '../se
 import { ensureSms, sendPasswordResetSms, sendVerificationSms } from '../services/sms.js';
 import { authRequestRateLimit } from '../services/auth-request-rate-limit.js';
 import { smsConfigured, smtpConfigured } from '../config.js';
+import { validId } from '../services/communities.js';
 
 const router = Router();
 const makeCode = () => randomInt(100000, 1000000).toString();
@@ -24,7 +25,7 @@ const channelFrom = (value) => Object.values(VerificationChannel).includes(value
 const deliveryReady = (channel) => channel === VerificationChannel.SMS ? ensureSms() : ensureMailer();
 const sendAccountCode = async (user, phone, code) => user.verificationChannel === VerificationChannel.SMS ? sendVerificationSms(phone, code) : sendVerificationCode(user.email, code);
 const dummyPasswordHash = '$2b$12$P9eGWsXljw56YGp77WMWUuxPOlhQYKQlmiuTExdC1uEdL83pqk.2G';
-const memberHistory = { select: { id: true, telefone: true, createdAt: true, _count: { select: { donations: true } } } };
+const memberHistory = { select: { id: true, telefone: true, communityId: true, createdAt: true, _count: { select: { donations: true } } } };
 const historicalProfile = (user) => user?.member && (user.member.createdAt < user.createdAt || user.member._count.donations > 0);
 
 router.post('/login', authRequestRateLimit('login', 10), async (req, res) => {
@@ -50,9 +51,10 @@ router.post('/register', authRequestRateLimit('register'), async (req, res, next
   const nome = normalizeText(req.body.nome);
   const email = normalizeEmail(req.body.email);
   const telefone = normalizeText(req.body.telefone);
+  const communityId = normalizeText(req.body.communityId) || null;
   const { senha } = req.body;
   const verificationChannel = channelFrom(req.body.verificationChannel);
-  if (!validName(nome) || !validEmail(email) || !validPhone(telefone) || !validPassword(senha) || !verificationChannel) {
+  if (!validName(nome) || !validEmail(email) || !validPhone(telefone) || !validPassword(senha) || !verificationChannel || (communityId && !validId(communityId))) {
     return res.status(400).json({ error: `Informe nome, e-mail, telefone e canal de confirmação válidos. ${passwordRequirements}` });
   }
   try {
@@ -60,6 +62,10 @@ router.post('/register', authRequestRateLimit('register'), async (req, res, next
     const code = makeCode();
     const [password, codeHash] = await Promise.all([bcrypt.hash(senha, 12), bcrypt.hash(code, 10)]);
     const registration = await prisma.$transaction(async (tx) => {
+      if (communityId) {
+        const community = await tx.community.findFirst({ where: { id: communityId, status: 'ACTIVE', published: true }, select: { id: true } });
+        if (!community) return { invalidCommunity: true };
+      }
       const existing = await tx.user.findUnique({ where: { email }, include: { member: memberHistory } });
       if (existing && (existing.role !== Role.MEMBER || confirmed(existing))) return { duplicate: true };
 
@@ -78,13 +84,16 @@ router.post('/register', authRequestRateLimit('register'), async (req, res, next
       const user = existing || await tx.user.create({ data: { ...data, email, role: Role.MEMBER } });
       if (existing?.member) {
         // Unverified registration data must not overwrite the contact information on a historical record.
-        if (!historicalProfile(existing)) await tx.member.update({ where: { id: existing.member.id }, data: { nome, telefone } });
+        if (!historicalProfile(existing)) await tx.member.update({ where: { id: existing.member.id }, data: { nome, telefone, ...(communityId ? { communityId } : {}) } });
       } else if (!legacy) {
-        await tx.member.create({ data: { nome, email, telefone, userId: user.id } });
+        await tx.member.create({ data: { nome, email, telefone, userId: user.id, communityId } });
+      } else if (communityId) {
+        await tx.member.update({ where: { id: legacy.id }, data: { communityId } });
       }
       return { user: { email, verificationChannel } };
     });
 
+    if (registration.invalidCommunity) return res.status(400).json({ error: 'Selecione uma comunidade ativa ou informe que ainda não pertence a uma comunidade.' });
     if (registration.duplicate) return res.status(409).json(duplicateAccount);
     if (registration.verifyEmail) return res.status(409).json({ error: 'Confirme o cadastro por e-mail para vincular o registro existente.' });
     await sendAccountCode(registration.user, telefone, code);

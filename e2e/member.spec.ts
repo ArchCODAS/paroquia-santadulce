@@ -156,3 +156,17 @@ test('fiel perde a sessão revogada em outra janela e continua fora da secretari
   await expect(page.getByRole('heading', { name: 'Portal do fiel' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText(/sessão/i);
 });
+
+test('fiel recupera acesso quando um erro de sessão vem com resposta inutilizável', async ({ page }) => {
+  await login(page, accounts.member);
+  await expect(page.getByRole('heading', { name: 'Minhas contribuições' })).toBeVisible();
+  await page.route('**/api/me', (route) => route.fulfill({
+    status: 401, contentType: 'application/json', body: '{incompleto',
+  }));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Portal do fiel' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(/sessão/i);
+  await page.unrouteAll({ behavior: 'wait' });
+  await login(page, accounts.member);
+  await expect(page.getByRole('heading', { name: 'Minhas contribuições' })).toBeVisible();
+});

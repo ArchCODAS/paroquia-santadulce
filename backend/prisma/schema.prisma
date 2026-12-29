@@ -60,45 +60,77 @@ enum MassFrequency {
   OTHER
 }
 
+enum MassIntentStatus {
+  PENDING
+  UNDER_REVIEW
+  CONFIRMED
+  CELEBRATED
+  REFUSED
+  CANCELLED
+}
+
+enum CommunityTransferStatus {
+  PENDING
+  APPROVED
+  REFUSED
+  CANCELLED
+}
+
 model User {
-  id                     String               @id @default(uuid())
-  nome                   String
-  email                  String               @unique
-  senha                  String
-  role                   Role                 @default(MEMBER)
-  receberComunicados     Boolean              @default(true)
-  emailVerifiedAt        DateTime?
-  verificationCodeHash   String?              @db.VarChar(191)
-  verificationExpiresAt  DateTime?
-  verificationAttempts   Int                  @default(0)
-  verificationChannel    VerificationChannel?
-  phoneVerifiedAt        DateTime?
-  passwordResetHash      String?              @db.VarChar(191)
-  passwordResetExpiresAt DateTime?
-  sessionVersion         Int                  @default(0)
-  member                 Member?
-  auditLogs              AuditLog[]
-  confirmedDonations     Donation[]           @relation("DonationConfirmedBy")
-  createdAt              DateTime             @default(now())
+  id                          String                       @id @default(uuid())
+  nome                        String
+  email                       String                       @unique
+  senha                       String
+  role                        Role                         @default(MEMBER)
+  receberComunicados          Boolean                      @default(true)
+  emailVerifiedAt             DateTime?
+  verificationCodeHash        String?                      @db.VarChar(191)
+  verificationExpiresAt       DateTime?
+  verificationAttempts        Int                          @default(0)
+  verificationChannel         VerificationChannel?
+  phoneVerifiedAt             DateTime?
+  passwordResetHash           String?                      @db.VarChar(191)
+  passwordResetExpiresAt      DateTime?
+  sessionVersion              Int                          @default(0)
+  member                      Member?
+  auditLogs                   AuditLog[]
+  confirmedDonations          Donation[]                   @relation("DonationConfirmedBy")
+  createdPublications         Publication[]                @relation("PublicationCreator")
+  updatedPublications         Publication[]                @relation("PublicationEditor")
+  publicationUploads          PublicationMedia[]
+  requestedMassIntentions     MassIntent[]                 @relation("MassIntentRequester")
+  changedMassIntentions       MassIntent[]                 @relation("MassIntentChangedBy")
+  massIntentHistory           MassIntentHistory[]
+  notifications               Notification[]
+  requestedCommunityTransfers CommunityTransferRequest[]   @relation("CommunityTransferRequester")
+  decidedCommunityTransfers   CommunityTransferRequest[]   @relation("CommunityTransferDecider")
+  membershipChanges           CommunityMembershipHistory[] @relation("CommunityMembershipActor")
+  createdAt                   DateTime                     @default(now())
 
   @@index([role, createdAt])
 }
 
 model AgendaEvent {
-  id              String     @id @default(uuid())
-  startsAt        DateTime
-  title           String
-  celebrant       String
-  notes           String?    @db.Text
-  published       Boolean    @default(false)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  kind            EventKind  @default(OTHER)
-  cancelled       Boolean    @default(false)
-  communityId     String?
-  community       Community? @relation(fields: [communityId], references: [id], onDelete: Restrict)
-  externalName    String?
-  externalAddress String?    @db.VarChar(500)
+  id                    String        @id @default(uuid())
+  startsAt              DateTime
+  title                 String
+  celebrant             String
+  notes                 String?       @db.Text
+  published             Boolean       @default(false)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  kind                  EventKind     @default(OTHER)
+  cancelled             Boolean       @default(false)
+  communityId           String?
+  community             Community?    @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  externalName          String?
+  externalAddress       String?       @db.VarChar(500)
+  acceptsIntentions     Boolean       @default(false)
+  intentionsDeadline    DateTime?
+  intentionLimit        Int?
+  intentionsAutoConfirm Boolean       @default(false)
+  publications          Publication[]
+  massIntentions        MassIntent[]
 
   @@index([startsAt])
   @@index([published, startsAt])
@@ -107,39 +139,121 @@ model AgendaEvent {
 }
 
 model Community {
-  id             String                  @id @default(uuid())
-  name           String
-  slug           String                  @unique @db.VarChar(100)
-  type           CommunityType
-  matrixKey      Int?                    @unique
-  status         CommunityStatus         @default(ACTIVE)
-  published      Boolean                 @default(false)
-  patron         String?
-  feastDate      String?                 @db.VarChar(5)
-  summary        String?                 @db.VarChar(500)
-  history        String?                 @db.Text
-  postalCode     String?                 @db.VarChar(9)
-  street         String?
-  streetNumber   String?                 @db.VarChar(30)
-  complement     String?
-  district       String?
-  city           String?
-  state          String?                 @db.VarChar(2)
-  latitude       Float?
-  longitude      Float?
-  mapUrl         String?                 @db.VarChar(2048)
-  phone          String?                 @db.VarChar(32)
-  whatsapp       String?                 @db.VarChar(32)
-  email          String?
-  officeHours    String?                 @db.Text
-  additionalInfo String?                 @db.Text
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @updatedAt
-  events         AgendaEvent[]
-  images         CommunityImage[]
-  schedules      CommunityMassSchedule[]
+  id                        String                       @id @default(uuid())
+  name                      String
+  slug                      String                       @unique @db.VarChar(100)
+  type                      CommunityType
+  matrixKey                 Int?                         @unique
+  status                    CommunityStatus              @default(ACTIVE)
+  published                 Boolean                      @default(false)
+  patron                    String?
+  feastDate                 String?                      @db.VarChar(5)
+  summary                   String?                      @db.VarChar(500)
+  history                   String?                      @db.Text
+  postalCode                String?                      @db.VarChar(9)
+  street                    String?
+  streetNumber              String?                      @db.VarChar(30)
+  complement                String?
+  district                  String?
+  city                      String?
+  state                     String?                      @db.VarChar(2)
+  latitude                  Float?
+  longitude                 Float?
+  mapUrl                    String?                      @db.VarChar(2048)
+  phone                     String?                      @db.VarChar(32)
+  whatsapp                  String?                      @db.VarChar(32)
+  email                     String?
+  officeHours               String?                      @db.Text
+  additionalInfo            String?                      @db.Text
+  createdAt                 DateTime                     @default(now())
+  updatedAt                 DateTime                     @updatedAt
+  events                    AgendaEvent[]
+  images                    CommunityImage[]
+  schedules                 CommunityMassSchedule[]
+  publications              Publication[]
+  requestedMassIntentions   MassIntent[]                 @relation("MassIntentRequesterCommunity")
+  celebrationMassIntentions MassIntent[]                 @relation("MassIntentCelebrationCommunity")
+  members                   Member[]
+  originDonations           Donation[]                   @relation("DonationOriginCommunity")
+  destinationDonations      Donation[]                   @relation("DonationDestinationCommunity")
+  transferFrom              CommunityTransferRequest[]   @relation("CommunityTransferFrom")
+  transferTo                CommunityTransferRequest[]   @relation("CommunityTransferTo")
+  membershipHistoryFrom     CommunityMembershipHistory[] @relation("MembershipHistoryFrom")
+  membershipHistoryTo       CommunityMembershipHistory[] @relation("MembershipHistoryTo")
 
   @@index([status, published, name])
+}
+
+model IntentCategory {
+  id         String       @id @default(uuid())
+  name       String       @db.VarChar(100)
+  slug       String       @unique @db.VarChar(100)
+  active     Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  intentions MassIntent[]
+
+  @@index([active, name])
+}
+
+model MassIntent {
+  id                     String              @id @default(uuid())
+  protocol               String              @unique @db.VarChar(40)
+  requesterId            String
+  requester              User                @relation("MassIntentRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  requesterCommunityId   String?
+  requesterCommunity     Community?          @relation("MassIntentRequesterCommunity", fields: [requesterCommunityId], references: [id], onDelete: SetNull)
+  celebrationCommunityId String?
+  celebrationCommunity   Community?          @relation("MassIntentCelebrationCommunity", fields: [celebrationCommunityId], references: [id], onDelete: SetNull)
+  eventId                String?
+  event                  AgendaEvent?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  categoryId             String
+  category               IntentCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status                 MassIntentStatus    @default(PENDING)
+  personNames            String              @db.VarChar(500)
+  description            String?             @db.Text
+  observations           String?             @db.VarChar(1000)
+  secretaryNotes         String?             @db.VarChar(2000)
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  changedById            String?
+  changedBy              User?               @relation("MassIntentChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+  history                MassIntentHistory[]
+  notifications          Notification[]
+
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+  @@index([eventId, status])
+  @@index([celebrationCommunityId, status])
+  @@index([categoryId, status])
+}
+
+model MassIntentHistory {
+  id         String            @id @default(uuid())
+  intentId   String
+  intent     MassIntent        @relation(fields: [intentId], references: [id], onDelete: Cascade)
+  actorId    String?
+  actor      User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  fromStatus MassIntentStatus?
+  toStatus   MassIntentStatus
+  note       String?           @db.VarChar(2000)
+  createdAt  DateTime          @default(now())
+
+  @@index([intentId, createdAt])
+}
+
+model Notification {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  intentId  String?
+  intent    MassIntent? @relation(fields: [intentId], references: [id], onDelete: Cascade)
+  type      String      @db.VarChar(80)
+  message   String      @db.VarChar(500)
+  readAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([userId, readAt, createdAt])
 }
 
 model CommunityImage {
@@ -169,22 +283,67 @@ model CommunityMassSchedule {
 }
 
 model Member {
-  id          String     @id @default(uuid())
-  nome        String
-  telefone    String
-  email       String     @unique
-  cpf         String?    @unique @db.VarChar(14)
-  cep         String?    @db.VarChar(9)
-  logradouro  String?    @db.VarChar(191)
-  numero      String?    @db.VarChar(30)
-  complemento String?    @db.VarChar(100)
-  bairro      String?    @db.VarChar(100)
-  cidade      String?    @db.VarChar(100)
-  estado      String?    @db.VarChar(2)
-  userId      String?    @unique
-  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
-  donations   Donation[]
-  createdAt   DateTime   @default(now())
+  id                 String                       @id @default(uuid())
+  nome               String
+  telefone           String
+  email              String                       @unique
+  cpf                String?                      @unique @db.VarChar(14)
+  cep                String?                      @db.VarChar(9)
+  logradouro         String?                      @db.VarChar(191)
+  numero             String?                      @db.VarChar(30)
+  complemento        String?                      @db.VarChar(100)
+  bairro             String?                      @db.VarChar(100)
+  cidade             String?                      @db.VarChar(100)
+  estado             String?                      @db.VarChar(2)
+  userId             String?                      @unique
+  user               User?                        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  communityId        String?
+  community          Community?                   @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  donations          Donation[]
+  communityTransfers CommunityTransferRequest[]
+  membershipHistory  CommunityMembershipHistory[]
+  createdAt          DateTime                     @default(now())
+
+  @@index([communityId, createdAt])
+}
+
+model CommunityTransferRequest {
+  id                 String                  @id @default(uuid())
+  memberId           String
+  member             Member                  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  requesterId        String
+  requester          User                    @relation("CommunityTransferRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  fromCommunityId    String?
+  fromCommunity      Community?              @relation("CommunityTransferFrom", fields: [fromCommunityId], references: [id], onDelete: SetNull)
+  toCommunityId      String
+  toCommunity        Community               @relation("CommunityTransferTo", fields: [toCommunityId], references: [id], onDelete: Restrict)
+  status             CommunityTransferStatus @default(PENDING)
+  reason             String?                 @db.VarChar(1000)
+  administrativeNote String?                 @db.VarChar(2000)
+  requestedAt        DateTime                @default(now())
+  decidedAt          DateTime?
+  decidedById        String?
+  decidedBy          User?                   @relation("CommunityTransferDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([memberId, status, requestedAt])
+  @@index([toCommunityId, status, requestedAt])
+}
+
+model CommunityMembershipHistory {
+  id              String     @id @default(uuid())
+  memberId        String
+  member          Member     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  fromCommunityId String?
+  fromCommunity   Community? @relation("MembershipHistoryFrom", fields: [fromCommunityId], references: [id], onDelete: SetNull)
+  toCommunityId   String?
+  toCommunity     Community? @relation("MembershipHistoryTo", fields: [toCommunityId], references: [id], onDelete: SetNull)
+  changedById     String?
+  changedBy       User?      @relation("CommunityMembershipActor", fields: [changedById], references: [id], onDelete: SetNull)
+  reason          String?    @db.VarChar(1000)
+  createdAt       DateTime   @default(now())
+
+  @@index([memberId, createdAt])
+  @@index([toCommunityId, createdAt])
 }
 
 model AuthThrottle {
@@ -195,24 +354,28 @@ model AuthThrottle {
 }
 
 model Donation {
-  id             String         @id @default(uuid())
-  reference      String         @unique @default(uuid())
-  idempotencyKey String?        @unique
-  amount         Decimal        @db.Decimal(10, 2)
-  status         DonationStatus @default(PENDING)
-  kind           DonationKind   @default(TITHE)
-  paymentMethod  String         @default("PIX")
-  pixCode        String?
-  donorName      String?
-  donorEmail     String?
-  donorPhone     String?
-  cancelReason   String?        @db.VarChar(500)
-  confirmedAt    DateTime?
-  confirmedById  String?
-  confirmedBy    User?          @relation("DonationConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
-  memberId       String?
-  member         Member?        @relation(fields: [memberId], references: [id], onDelete: SetNull)
-  createdAt      DateTime       @default(now())
+  id                     String         @id @default(uuid())
+  reference              String         @unique @default(uuid())
+  idempotencyKey         String?        @unique
+  amount                 Decimal        @db.Decimal(10, 2)
+  status                 DonationStatus @default(PENDING)
+  kind                   DonationKind   @default(TITHE)
+  paymentMethod          String         @default("PIX")
+  pixCode                String?
+  donorName              String?
+  donorEmail             String?
+  donorPhone             String?
+  cancelReason           String?        @db.VarChar(500)
+  confirmedAt            DateTime?
+  confirmedById          String?
+  confirmedBy            User?          @relation("DonationConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  memberId               String?
+  member                 Member?        @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  originCommunityId      String?
+  originCommunity        Community?     @relation("DonationOriginCommunity", fields: [originCommunityId], references: [id], onDelete: SetNull)
+  destinationCommunityId String?
+  destinationCommunity   Community?     @relation("DonationDestinationCommunity", fields: [destinationCommunityId], references: [id], onDelete: SetNull)
+  createdAt              DateTime       @default(now())
 
   @@index([status, createdAt])
   @@index([createdAt])
@@ -220,6 +383,8 @@ model Donation {
   @@index([kind, status, confirmedAt])
   @@index([memberId, createdAt])
   @@index([memberId, kind, status, confirmedAt])
+  @@index([originCommunityId, createdAt])
+  @@index([destinationCommunityId, createdAt])
 }
 
 model AuditLog {
@@ -236,4 +401,100 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+enum PublicationType {
+  NEWS
+  NOTICE
+}
+
+enum PublicationStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum PublicationImportance {
+  INFO
+  IMPORTANT
+  URGENT
+}
+
+model PublicationCategory {
+  id           String        @id @default(uuid())
+  name         String        @db.VarChar(100)
+  slug         String        @unique @db.VarChar(100)
+  archived     Boolean       @default(false)
+  publications Publication[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([archived, name])
+}
+
+model Publication {
+  id             String                 @id @default(uuid())
+  slug           String                 @unique @db.VarChar(100)
+  title          String                 @db.VarChar(160)
+  subtitle       String?                @db.VarChar(240)
+  summary        String?                @db.VarChar(500)
+  content        Json
+  type           PublicationType
+  status         PublicationStatus      @default(DRAFT)
+  importance     PublicationImportance  @default(INFO)
+  categoryId     String?
+  category       PublicationCategory?   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  communityId    String?
+  community      Community?             @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  eventId        String?
+  event          AgendaEvent?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  authorName     String?                @db.VarChar(120)
+  createdById    String?
+  createdBy      User?                  @relation("PublicationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById    String?
+  updatedBy      User?                  @relation("PublicationEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  publishAt      DateTime?
+  expiresAt      DateTime?
+  featured       Boolean                @default(false)
+  pinned         Boolean                @default(false)
+  coverUrl       String?                @db.VarChar(2048)
+  coverAlt       String?                @db.VarChar(191)
+  coverCaption   String?                @db.VarChar(240)
+  coverCredit    String?                @db.VarChar(120)
+  gallery        Json
+  seoTitle       String?                @db.VarChar(70)
+  seoDescription String?                @db.VarChar(170)
+  media          PublicationMediaLink[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@index([status, publishAt, expiresAt])
+  @@index([categoryId, status, publishAt])
+  @@index([communityId, status, publishAt])
+  @@index([type, status, publishAt])
+  @@index([featured, status, publishAt])
+  @@index([updatedAt])
+}
+
+model PublicationMedia {
+  id          String                 @id @default(uuid())
+  bytes       Bytes                  @db.MediumBlob
+  createdById String?
+  createdBy   User?                  @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime               @default(now())
+  links       PublicationMediaLink[]
+
+  @@index([createdById, createdAt])
+}
+
+model PublicationMediaLink {
+  publicationId String
+  publication   Publication      @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  mediaId       String
+  media         PublicationMedia @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([publicationId, mediaId])
+  @@index([mediaId])
 }

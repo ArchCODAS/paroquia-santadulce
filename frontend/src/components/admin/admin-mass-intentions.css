@@ -1,0 +1,25 @@
+.admin-intentions__filters { align-items: end; }
+.admin-intentions__filters .field { min-width: 10rem; flex: 1 1 12rem; }
+.admin-intentions__drawer { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; background: rgb(13 39 40 / .35); }
+.admin-intentions__drawer-body { width: min(100%, 36rem); height: 100%; overflow: auto; padding: 1.5rem; background: var(--ds-paper); box-shadow: -8px 0 24px rgb(13 39 40 / .15); }
+.admin-intentions__drawer-body > p { margin: .75rem 0; }
+.admin-intentions__drawer-body h4 { margin-top: 1.5rem; color: var(--ds-petrol-deep); }
+.admin-intentions__drawer-body ul { padding-left: 1.2rem; color: var(--ds-muted); }
+.admin-intentions__print-only { display: none; }
+.admin-intentions__categories { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ds-line); }
+.admin-intentions__categories h3 { color: var(--ds-petrol-deep); }
+.admin-intentions__categories form { display: flex; align-items: end; gap: .65rem; max-width: 32rem; margin: .75rem 0; }
+.admin-intentions__categories form .field { flex: 1; }
+.admin-intentions__categories ul { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; list-style: none; }
+.admin-intentions__categories li { display: flex; align-items: center; gap: .5rem; padding: .35rem .55rem; border: 1px solid var(--ds-line); border-radius: 6px; color: var(--ds-muted); }
+@media print {
+  body * { visibility: hidden; }
+  .admin-intentions, .admin-intentions * { visibility: visible; }
+  .admin-intentions { position: absolute; inset: 0; padding: 1rem; }
+  .admin-intentions__filters, .admin-intentions__drawer, .admin-intentions .admin-titlebar__actions, .admin-intentions .admin-table-wrap { display: none !important; }
+  .admin-intentions__print-only { display: block; }
+  .admin-intentions__print-only h2 { margin-bottom: 1.5rem; }
+  .admin-intentions__print-only h3 { border-bottom: 1px solid #bbb; padding-bottom: .3rem; margin-top: 1.25rem; }
+  .admin-intentions__print-only h4 { margin: .7rem 0 .2rem; }
+  .admin-intentions__print-only ul { margin-top: .2rem; }
+}

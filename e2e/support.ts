@@ -13,7 +13,9 @@ export const accounts = {
 
 export const test = base.extend<{ monitorBrowser: void; blockedPortalAsset: boolean }>({
   blockedPortalAsset: false,
-  monitorBrowser: [async ({ page, context, blockedPortalAsset }, use, info) => {
+  monitorBrowser: [async ({ page, context, request, blockedPortalAsset }, use, info) => {
+    const reset = await request.post(`${api}/__e2e/reset-auth-window`);
+    expect(reset.status()).toBe(204);
     const unexpected: string[] = [];
     const responses: string[] = [];
     function watch(tab: Page) {

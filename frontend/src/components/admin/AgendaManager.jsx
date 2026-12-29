@@ -69,6 +69,11 @@ export function AgendaEditor({ editor, communityResource, optionsLoading, onRetr
         <label className="field"><span>Endereço do local externo</span><input name="externalAddress" required maxLength={500} value={event.externalAddress} onChange={change} disabled={saving} /></label>
       </>}
       <label className="field"><span>Observações</span><textarea name="notes" maxLength="4000" rows="4" value={event.notes} onChange={change} disabled={saving} /></label>
+      <fieldset className="admin-agenda-editor__intentions"><legend>Intenções de Missa</legend>
+        <label className="checkbox-field"><input type="checkbox" name="acceptsIntentions" checked={event.acceptsIntentions} onChange={change} disabled={saving || event.cancelled} /><span>Aceitar solicitações de intenções para esta celebração</span></label>
+        {event.acceptsIntentions && <div className="admin-agenda-editor__schedule"><label className="field"><span>Prazo máximo</span><input type="datetime-local" name="intentionsDeadline" value={event.intentionsDeadline} onChange={change} disabled={saving} /><small className="admin-field-help">Opcional; deixe vazio para aceitar até o início.</small></label><label className="field"><span>Limite de intenções</span><input type="number" name="intentionLimit" min="1" max="1000" value={event.intentionLimit} onChange={change} disabled={saving} placeholder="Sem limite" /></label></div>}
+        {event.acceptsIntentions && <label className="checkbox-field"><input type="checkbox" name="intentionsAutoConfirm" checked={event.intentionsAutoConfirm} onChange={change} disabled={saving} /><span>Confirmar automaticamente novas solicitações</span></label>}
+      </fieldset>
       <div className="admin-agenda-editor__visibility">
         <label className="checkbox-field"><input type="checkbox" name="published" checked={event.published} onChange={change} disabled={saving || event.cancelled} aria-describedby="event-visibility" /><span>Publicado na agenda pública</span></label>
         <p className="admin-field-help" id="event-visibility">{event.cancelled ? 'Restaure o evento pelo menu de ações para publicá-lo.' : event.published ? 'O evento aparecerá no site após salvar.' : 'O rascunho ficará disponível na secretaria.'}</p>

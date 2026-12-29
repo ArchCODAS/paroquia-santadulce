@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import { dateTimeInput, parishTimeZone } from '../lib/format';
 import { communityPath, directions, eventKinds, placeAddress } from '../lib/communities';
+import { bahiaDateKey } from '../lib/liturgical-date';
+import LiturgyEventLink from './LiturgyEventLink';
 import Icon from './ui/Icon';
 import './agenda-refinement.css';
 
@@ -45,6 +47,10 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
     const query = new URLSearchParams({ month, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) });
     apiRequest(`/agenda?${query}`, { signal: controller.signal }).then((data) => {
       if (!controller.signal.aborted) {
+        if (!Array.isArray(data) || data.some((event) => !event || typeof event.startsAt !== 'string' || typeof event.title !== 'string')) {
+          setStatus('error');
+          return;
+        }
         setEvents(data);
         setNow(Date.now());
         setStatus('ready');
@@ -59,7 +65,9 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
     if (compact) return undefined;
     const controller = new AbortController();
     apiRequest('/communities', { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setCommunities({ data }); })
+      .then((data) => {
+        if (!controller.signal.aborted) setCommunities(Array.isArray(data) ? { data } : { error: true });
+      })
       .catch(() => { if (!controller.signal.aborted) setCommunities({ error: true }); });
     return () => controller.abort();
   }, [compact, retryCount]);
@@ -85,6 +93,13 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
     .sort((first, second) => first.startTime - second.startTime), [events]);
   const nextEvent = status === 'ready' ? orderedEvents.find((event) => event.startTime > now) : undefined;
   const nextStartTime = nextEvent?.startTime;
+
+  useEffect(() => {
+    if (compact || status !== 'ready' || !/^#evento-[a-z\d-]+$/i.test(window.location.hash)) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  }, [compact, status, orderedEvents]);
 
   useEffect(() => {
     if (nextStartTime === undefined) return undefined;
@@ -181,7 +196,8 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
               <div className="public-agenda__events">
                 {eventsForDay.map((event) => {
                   const isNext = event.id === nextEvent?.id;
-                  return <div className={`agenda-event public-agenda__event${isNext ? ' public-agenda__event--next' : ''}`} key={event.id}>
+                  return <div className={`agenda-event public-agenda__event${isNext ? ' public-agenda__event--next' : ''}`} key={event.id}
+                    id={compact ? undefined : `evento-${event.id}`} tabIndex={compact ? undefined : -1}>
                     <time dateTime={event.startsAt}>{event.time}</time>
                     <div>
                       <div className="public-agenda__event-heading">
@@ -189,6 +205,7 @@ export default function MonthlyAgenda({ compact = false, onOpenAgenda, onBack })
                         {isNext && <span className="public-agenda__next-label">Próximo evento</span>}
                       </div>
                       <dl><div><dt>Celebrante</dt><dd>{event.celebrant}</dd></div><div><dt>Local</dt><dd><EventPlace location={event.location} /></dd></div>{event.kind && event.kind !== 'OTHER' && <div><dt>Tipo</dt><dd>{eventKinds[event.kind]}</dd></div>}{event.notes && <div><dt>Observações</dt><dd>{event.notes}</dd></div>}</dl>
+                      {!compact && event.kind === 'MASS' && <LiturgyEventLink date={bahiaDateKey(event.startTime)} />}
                     </div>
                   </div>;
                 })}

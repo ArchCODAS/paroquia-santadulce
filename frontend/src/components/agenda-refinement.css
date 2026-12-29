@@ -92,3 +92,4 @@
 @media (max-width: 500px) {
   .agenda-public-filters { grid-template-columns: minmax(0, 1fr); }
 }
+.public-agenda__event[id] { scroll-margin-block-start: 6rem; }

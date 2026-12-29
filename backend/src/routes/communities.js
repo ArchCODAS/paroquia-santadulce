@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { prisma } from '../db.js';
 import { staffOnly } from '../middleware/auth.js';
 import { writeAudit } from '../services/audit.js';
+import { hasStaleRevision, nextRecordRevision, readExpectedRevision, staleRevision } from '../services/record-revision.js';
 import { communityData, eventOrder, hasEnum, publicEvent, publicEventFields, publishedEvent, validId, validSlug, visibleCommunity } from '../services/communities.js';
 
 const router = Router();
@@ -26,6 +27,11 @@ router.get('/communities', async (_req, res) => {
       events: { where: { ...publishedEvent, ...upcoming(now) }, orderBy: eventOrder, take: 1, select: { title: true, startsAt: true, kind: true } } },
   });
   return res.json(rows.map(({ images, events, ...row }) => ({ ...row, photo: images[0] || null, nextEvent: events[0] || null })));
+});
+
+router.get('/communities/registration-options', async (_req, res) => {
+  const rows = await prisma.community.findMany({ where: { status: CommunityStatus.ACTIVE, published: true }, orderBy, select: { id: true, name: true, type: true } });
+  return res.json(rows);
 });
 
 router.get('/communities/:slug', async (req, res) => {
@@ -60,7 +66,7 @@ router.get('/admin/communities', ...staffOnly, async (req, res) => {
   const where = { ...(q.trim() ? { name: { contains: q.trim() } } : {}), ...(type ? { type } : {}), ...(status ? { status } : {}) };
   const [items, total] = await prisma.$transaction([
     prisma.community.findMany({ where, orderBy, skip: (page - 1) * limit, take: limit,
-      select: { id: true, name: true, slug: true, type: true, status: true, published: true, district: true, city: true,
+      select: { id: true, name: true, slug: true, type: true, status: true, published: true, updatedAt: true, district: true, city: true,
         _count: { select: { events: { where: upcoming(new Date()) } } } } }),
     prisma.community.count({ where }),
   ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
@@ -83,10 +89,13 @@ function communityConflict(error, res, next) {
 async function save(req, res, next) {
   const id = req.params.id;
   if (id && !validId(id)) return res.status(404).json(missing);
+  const expected = id ? readExpectedRevision(req.body) : null;
+  if (expected === false) return res.status(400).json({ error: 'Revisão de comunidade inválida.' });
   try {
     const result = await prisma.$transaction(async (tx) => {
       const existing = id ? await tx.community.findUnique({ where: { id } }) : null;
       if (id && !existing) return { status: 404, data: missing };
+      if (existing && hasStaleRevision(expected, existing.updatedAt)) return { status: 409, data: staleRevision };
       const { data, images, schedules, error } = communityData(req.body, existing);
       if (error) return { status: 400, data: { error } };
       if (existing?.status === 'ARCHIVED' && data.status === 'ACTIVE') return { status: 409, data: { error: 'Restaure a comunidade como inativa antes de reativá-la.' } };
@@ -99,14 +108,15 @@ async function save(req, res, next) {
         ...(images ? { images: { ...(id ? { deleteMany: {} } : {}), create: images } } : {}),
         ...(schedules ? { schedules: { ...(id ? { deleteMany: {} } : {}), create: schedules } } : {}),
       };
-      const row = id
-        ? await tx.community.update({ where: { id }, data: fields, include: assets })
+      const row = existing
+        ? await tx.community.update({ where: { id, ...(expected ? { updatedAt: expected } : {}) }, data: { ...fields, updatedAt: nextRecordRevision(existing.updatedAt) }, include: assets })
         : await tx.community.create({ data: fields, include: assets });
       await writeAudit(req, id ? 'COMMUNITY_UPDATED' : 'COMMUNITY_CREATED', 'Community', row.id, { status: row.status, published: row.published, type: row.type }, tx);
       return { status: id ? 200 : 201, data: row };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return res.status(result.status).json(result.data);
   } catch (error) {
+    if (error.code === 'P2025' && expected) return res.status(409).json(staleRevision);
     return communityConflict(error, res, next);
   }
 }

@@ -40,6 +40,21 @@ async function seedLocalFixtures() {
   const passwordHash = await bcrypt.hash(fixturePassword, 12);
 
   await prisma.$transaction(async (tx) => {
+    const intentCategories = [
+      ['Ação de graças', 'acao-de-gracas'], ['Aniversário natalício', 'aniversario-natalicio'],
+      ['Aniversário de casamento', 'aniversario-de-casamento'], ['Pela saúde', 'pela-saude'],
+      ['Pelos falecidos', 'pelos-falecidos'], ['Intenções particulares', 'intencoes-particulares'],
+      ['Pelas famílias', 'pelas-familias'], ['Outras intenções', 'outras-intencoes'],
+    ];
+    for (const [name, slug] of intentCategories) {
+      await tx.intentCategory.upsert({ where: { slug }, update: { name, active: true }, create: { name, slug } });
+    }
+    const fixtureCommunity = await tx.community.upsert({
+      where: { slug: 'comunidade-fixture' },
+      update: { name: 'Comunidade Fixture', type: 'CHURCH', status: 'ACTIVE', published: true },
+      create: { name: 'Comunidade Fixture', slug: 'comunidade-fixture', type: 'CHURCH', status: 'ACTIVE', published: true },
+      select: { id: true },
+    });
     const accounts = [
       { nome: 'Administrador de Teste', email: 'admin@example.test', role: Role.ADMIN },
       { nome: 'Secretaria de Teste', email: 'secretaria@example.test', role: Role.SECRETARY },
@@ -59,7 +74,7 @@ async function seedLocalFixtures() {
       if (role === Role.MEMBER) {
         const member = await tx.member.upsert({
           where: { email }, update: {},
-          create: { nome, email, telefone, userId: user.id },
+          create: { nome, email, telefone, userId: user.id, communityId: role === Role.MEMBER ? fixtureCommunity.id : null },
           select: { id: true, userId: true },
         });
         if (member.userId !== user.id) throw new Error('Um cadastro de exemplo já está vinculado a outra conta.');
@@ -68,13 +83,13 @@ async function seedLocalFixtures() {
     }
 
     const events = [
-      { id: 'be732f8b-05fb-4bca-acd2-49ad71357f07', title: 'Missa de Exemplo', celebrant: 'Pe. Exemplo', startsAt: new Date(`${monthStart}-15T19:00:00-03:00`), published: true },
+      { id: 'be732f8b-05fb-4bca-acd2-49ad71357f07', title: 'Missa de Exemplo', celebrant: 'Pe. Exemplo', startsAt: new Date(`${monthStart}-15T19:00:00-03:00`), published: true, kind: 'MASS', communityId: fixtureCommunity.id, acceptsIntentions: true },
       { id: '77c41cdb-763d-4d2c-9416-60818d481f90', title: 'Encontro em Rascunho', celebrant: 'Equipe de Exemplo', startsAt: new Date(`${monthStart}-16T19:00:00-03:00`), published: false },
     ];
     const firstDay = new Date(`${monthStart}-01T00:00:00-03:00`);
     const nextMonth = new Date(Date.UTC(Number(calendar.year), Number(calendar.month), 1, 3));
     for (const event of events) {
-      await tx.agendaEvent.upsert({ where: { id: event.id }, update: {}, create: event });
+      await tx.agendaEvent.upsert({ where: { id: event.id }, update: { communityId: event.communityId || null }, create: event });
       await tx.agendaEvent.updateMany({
         where: { id: event.id, OR: [{ startsAt: { lt: firstDay } }, { startsAt: { gte: nextMonth } }] },
         data: { startsAt: event.startsAt },

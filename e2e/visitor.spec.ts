@@ -68,6 +68,15 @@ test('agenda mostra uma falha de conexão e volta a funcionar após nova tentati
   await expect(page.getByText('Nenhum encontro publicado')).toBeVisible();
 });
 
+test('agenda apresenta erro recuperável se a resposta não for uma lista de eventos', async ({ page }) => {
+  await page.route('**/api/agenda?*', (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto('/agenda');
+  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar a agenda');
+  await page.unrouteAll({ behavior: 'wait' });
+  await page.getByRole('button', { name: 'Tentar novamente' }).click();
+  await expect(page.getByRole('heading', { name: 'Missa de Exemplo' })).toBeVisible();
+});
+
 test('agenda destaca apenas o próximo horário e atualiza a marca ao passar a hora', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-02-10T16:00:00Z') });
   await page.route(/\/api\/agenda\?month=2027-02$/, (route) => route.fulfill({
