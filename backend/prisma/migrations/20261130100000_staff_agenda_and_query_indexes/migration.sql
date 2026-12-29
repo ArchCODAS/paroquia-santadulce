@@ -1,6 +1,9 @@
 ALTER TABLE `User`
-  MODIFY `role` ENUM('ADMIN', 'MEMBER', 'SECRETARY') NOT NULL DEFAULT 'MEMBER',
-  ADD INDEX `User_role_createdAt_idx` (`role`, `createdAt`);
+  MODIFY `role` ENUM('ADMIN', 'MEMBER', 'SECRETARY')
+  NOT NULL DEFAULT 'MEMBER';
+
+CREATE INDEX `User_role_createdAt_idx`
+  ON `User` (`role`, `createdAt`);
 
 -- Existing events were public. Preserve their publication state before changing the default.
 ALTER TABLE `AgendaEvent`
